@@ -11,3 +11,11 @@
 ## Earlier combat prototype
 
 Before the graphics-first change, the Chromium production smoke test observed the two placeholder GLBs, practice damage, dummy guard, keyboard play, pause and resume, CPU damage, and an offline reload into practice. These are prototype checks, separate from the Rama visual benchmark.
+
+## Rama AI replacement pipeline
+
+- The rejected GLB is the test fixture. It decoded with 92,858 triangles, a 53-joint skin, four animations and no Khronos validation errors. Its source file and the deployed review asset were preserved.
+- The local pipeline ran Blender import/export, exact-vertex welding, WebP color compression, separate LOD generation, Khronos checks, and viewer staging. The fixture’s high export held 92,858 triangles at about 3.35 MB. A conservative LOD held about 71,000 triangles at 2.71 MB. Both passed validation. The base and eye meshes retained their triangle counts at both levels.
+- Blender imported four locally generated FBX fixture clips and retargeted them with an explicit bone map. The re-export passed the rig and clip checks. A licensed Mixamo clip and the future replacement skeleton still need a production animation review.
+- The official TRELLIS.2 Gradio interface accepted discovery and a public example upload. The valid inference request was rejected at the free GPU duration check. Hunyuan3D 2.1 advertises textured and export APIs. No result was generated from either service.
+- A rendered baseline was captured with software WebGL 2 using all four camera presets. An optimized copy of the same asset was used for the opt-in candidate viewer test. A genuine replacement and its rendered comparison depend on a usable reference-image-derived GLB and visual approval.

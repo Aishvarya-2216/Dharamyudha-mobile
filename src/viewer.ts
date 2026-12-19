@@ -9,9 +9,13 @@ import { Color3, Color4 } from '@babylonjs/core/Maths/math.color'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder'
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
+import { HDRCubeTexture } from '@babylonjs/core/Materials/Textures/hdrCubeTexture'
+import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration'
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import { ImportMeshAsync } from '@babylonjs/core/Loading/sceneLoader'
 import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent'
 import '@babylonjs/loaders/glTF/2.0/glTFLoader'
+import '@babylonjs/loaders/glTF/2.0/Extensions/EXT_texture_webp'
 import { onNativePause } from './platform'
 import { startOfflineSupport } from './offline'
 
@@ -23,6 +27,36 @@ const clips = [...document.querySelectorAll<HTMLButtonElement>('[data-animation]
 
 function select(buttons: HTMLButtonElement[], active: HTMLButtonElement) {
   for (const button of buttons) button.setAttribute('aria-pressed', String(button === active))
+}
+
+interface BowMount {
+  socket: string
+  position?: [number, number, number]
+  rotation?: [number, number, number]
+  scale?: number
+}
+
+async function loadCandidateBow(scene: Scene, base: URL, skeletons: Awaited<ReturnType<typeof ImportMeshAsync>>['skeletons']) {
+  const response = await fetch(new URL('models/rama-candidate-bow.json', base))
+  if (!response.ok || !response.headers.get('content-type')?.includes('json')) {
+    throw new Error('The candidate bow mount could not be loaded.')
+  }
+  const { socket, position, rotation, scale = 1 } = await response.json() as BowMount
+  const transform = skeletons
+    .map(skeleton => skeleton.bones[skeleton.getBoneIndexByName(socket)]?.getTransformNode())
+    .find(Boolean)
+  if (!transform) throw new Error('The candidate bow socket was not found on the rig.')
+  const bow = await ImportMeshAsync(new URL('models/rama-candidate-bow.glb', base).href, scene)
+  const mount = new TransformNode('Kodanda mount', scene)
+  mount.parent = transform
+  if (position) mount.position.copyFromFloats(...position)
+  if (rotation) mount.rotation.copyFromFloats(...rotation)
+  mount.scaling.setAll(scale)
+  for (const mesh of bow.meshes) {
+    if (!mesh.parent) mesh.parent = mount
+    mesh.isPickable = false
+  }
+  return bow.meshes
 }
 
 async function showRama() {
@@ -75,11 +109,35 @@ async function showRama() {
   floor.receiveShadows = true
 
   const base = new URL(import.meta.env.BASE_URL, document.baseURI)
-  const asset = await ImportMeshAsync(new URL('models/rama-review.glb', base).href, scene)
+  const options = new URLSearchParams(location.search)
+  const mode = options.get('rama')
+  const candidate = mode === 'candidate' || mode === 'lod'
+  const filename = mode === 'lod' ? 'rama-candidate-lod.glb' : candidate ? 'rama-candidate.glb' : 'rama-review.glb'
+  if (candidate) {
+    scene.environmentTexture = new HDRCubeTexture(new URL('models/studio_small_09.hdr', base).href, scene, 128, false, true, false, true)
+    scene.environmentIntensity = .8
+    scene.imageProcessingConfiguration.toneMappingEnabled = true
+    scene.imageProcessingConfiguration.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES
+    fill.intensity = .4
+    key.intensity = 1.35
+    rim.intensity = .65
+  }
+  const asset = await ImportMeshAsync(new URL('models/' + filename, base).href, scene)
+  const weapon = candidate
+    ? (options.get('bow') === '1' ? await loadCandidateBow(scene, base, asset.skeletons) : [])
+    : asset.meshes.filter(mesh => mesh.name.startsWith('Kodanda'))
+  const sceneMeshes = candidate ? [...asset.meshes, ...weapon] : asset.meshes
   for (const mesh of asset.meshes) mesh.isPickable = false
   const animations = new Map(asset.animationGroups.map(clip => [clip.name, clip]))
-  for (const name of ['Neutral', 'Idle', 'Walk', 'Attack']) {
-    if (!animations.has(name)) throw new Error('Rama animation data is incomplete.')
+  for (const button of clips) {
+    const name = button.dataset.animation!
+    if (animations.has(name)) continue
+    if (!candidate) throw new Error('Rama animation data is incomplete.')
+    button.disabled = name !== 'Neutral'
+  }
+  if (candidate && !weapon.length) {
+    const bowView = views.find(view => view.dataset.view === 'weapon')
+    if (bowView) bowView.disabled = true
   }
   const presets = {
     low: { ratio: .64, shadow: 0 }, medium: { ratio: .91, shadow: 512 },
@@ -106,7 +164,11 @@ async function showRama() {
       shadow.usePercentageCloserFiltering = true
       shadow.normalBias = .014
       shadow.darkness = .25
-      for (const mesh of asset.meshes) if (mesh.getTotalVertices()) shadow.addShadowCaster(mesh, false)
+      if (candidate && (quality.value === 'high' || quality.value === 'ultra')) {
+        shadow.useContactHardeningShadow = true
+        shadow.contactHardeningLightSizeUVRatio = .025
+      }
+      for (const mesh of sceneMeshes) if (mesh.getTotalVertices()) shadow.addShadowCaster(mesh, false)
     }
   }
   quality.addEventListener('change', setQuality)
@@ -120,7 +182,6 @@ async function showRama() {
     weapon: [1.28, 1.56, 2.83, .35, 1.04, .12],
   }
   let currentClip = 'Neutral'
-  const weapon = asset.meshes.filter(mesh => mesh.name.startsWith('Kodanda'))
   for (const button of views) button.addEventListener('click', () => {
     const [theta, beta, radius, x, y, z] = locations[button.dataset.view as keyof typeof locations]
     camera.inertialAlphaOffset = 0
@@ -131,8 +192,12 @@ async function showRama() {
     camera.beta = beta
     camera.radius = radius
     if (button.dataset.view === 'weapon' && currentClip === 'Neutral') {
-      play('Idle')
-      select(clips, clips.find(clip => clip.dataset.animation === 'Idle')!)
+      if (animations.has('Idle')) {
+        play('Idle')
+        select(clips, clips.find(clip => clip.dataset.animation === 'Idle')!)
+      } else {
+        for (const mesh of weapon) mesh.setEnabled(true)
+      }
     }
     select(views, button)
   })
@@ -179,7 +244,10 @@ async function showRama() {
 
 void showRama().catch(error => {
   console.error(error)
-  status.textContent = 'WebGL 2 is required to rotate Rama in this browser.'
+  status.dataset.error = 'true'
+  status.textContent = ['candidate', 'lod'].includes(new URLSearchParams(location.search).get('rama') ?? '')
+    ? 'This Rama candidate could not be loaded.'
+    : 'Rama could not be loaded. Check that WebGL 2 is available.'
   const fallback = document.createElement('a')
   fallback.textContent = ' Open the latest in-engine still.'
   fallback.href = './review/rama-front.webp'

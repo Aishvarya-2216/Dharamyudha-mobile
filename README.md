@@ -36,3 +36,7 @@ This builds and copies the web bundle into the checked-in Capacitor Xcode projec
 ## GitHub Pages
 
 The workflow verifies types, tests and the production build before attempting a Pages deployment. The private repository currently has Pages disabled. The build uses paths relative to `/Dharamyudha-mobile/`.
+
+## Rama AI asset replacement
+
+See the [mesh audit, candidate pipeline, and Safari export settings](docs/rama-ai-pipeline.md). The current Rama study is unapproved.

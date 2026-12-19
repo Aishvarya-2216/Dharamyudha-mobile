@@ -13,3 +13,5 @@
 | Cinzel | Google Fonts, SIL Open Font License 1.1. See [Cinzel-OFL.txt](src/assets/Cinzel-OFL.txt). |
 
 [TRELLIS source and hardware notes](https://github.com/microsoft/TRELLIS) · [Hunyuan3D license](https://github.com/Tencent-Hunyuan/Hunyuan3D-2/blob/main/LICENSE) · [Adobe Mixamo FAQ](https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html) · [Poly Haven license](https://polyhaven.com/license)
+
+The candidate viewer uses [Poly Haven Studio Small 09](https://polyhaven.com/a/studio_small_09) under [CC0](https://polyhaven.com/license). No generated model output from TRELLIS.2 or Hunyuan3D and no Mixamo animation is bundled.

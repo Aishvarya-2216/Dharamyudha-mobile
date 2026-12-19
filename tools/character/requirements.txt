@@ -1,0 +1,2 @@
+gradio-client==2.7.2
+Pillow==13.0.0

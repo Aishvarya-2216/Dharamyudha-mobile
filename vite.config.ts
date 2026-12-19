@@ -10,7 +10,7 @@ export default defineConfig({
     enforce: 'post',
     generateBundle(_, bundle) {
       const paths = ['manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable.png', 'icons/apple-touch-icon.png']
-      paths.push(...readdirSync('public/models').filter(name => name.endsWith('.glb')).map(name => 'models/' + name))
+      paths.push(...readdirSync('public/models').filter(name => /\.(glb|hdr|json)$/.test(name)).map(name => 'models/' + name))
       const hash = createHash('sha256')
       for (const path of paths) hash.update(readFileSync(resolve('public', path)))
       const built = Object.keys(bundle).filter(path => !path.endsWith('.map'))
