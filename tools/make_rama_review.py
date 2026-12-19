@@ -25,7 +25,7 @@ bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
 body = HumanService.create_human()
 for name, value in dict(gender=1., asian=.70, caucasian=.28, african=.02,
-                        age=.46, muscle=.71, weight=.47, height=.58).items():
+                        age=.46, muscle=.76, weight=.49, height=.58).items():
     HumanObjectProperties.set_value(name, value, entity_reference=body)
 TargetService.reapply_macro_details(body)
 rig = HumanService.add_builtin_rig(body, "game_engine")
@@ -74,7 +74,7 @@ def attach_texture(mat, path, slot, color=True):
         mat.node_tree.links.new(node.outputs["Color"], shader.inputs[slot])
 
 
-skin = material("Rama warm brown skin", (.31, .139, .083), .63)
+skin = material("Rama slate blue skin", (.24, .27, .34), .57)
 attach_texture(skin, work / "rama-skin.jpg" if (work / "rama-skin.jpg").exists() else None, "Base Color")
 attach_texture(skin, work / "micro-normal.png" if (work / "micro-normal.png").exists() else None, "Normal", False)
 attach_texture(skin, work / "skin-roughness.png" if (work / "skin-roughness.png").exists() else None, "Roughness", False)
@@ -104,7 +104,7 @@ gold = material("Hammered bronze gold", (.68, .395, .119), .37, .74)
 bright = material("Polished golden edges", (.86, .58, .24), .26, .74)
 garnet = material("Carnelian", (.46, .038, .027), .32, .26)
 teal = material("Peacock silk weave", (.026, .107, .108), .61, .11)
-ochre = material("Saffron silk weave", (.57, .32, .098), .59, .09)
+ochre = material("Saffron silk weave", (.68, .282, .043), .53, .09)
 wood = material("Kodanda lacquered hardwood", (.115, .042, .025), .47)
 cord = material("Bow and sandal cord", (.12, .074, .047), .83)
 ivory = material("Pale bowstring", (.71, .58, .36), .65)
@@ -191,8 +191,10 @@ def waist(z, rx, ry, fold):
              .016+(ry+fold*sin(9*tau*i/56))*sin(tau*i/56), z) for i in range(56)]
 
 
-surface("Folded waistcloth", [waist(*row) for row in [(.839,.193,.139,.013),(.89,.186,.133,.01),
-        (.938,.164,.122,.009),(.982,.153,.105,.005)]], teal, "pelvis", True)
+surface("Folded saffron wrap", [waist(*row) for row in [(.83,.199,.148,.013),(.884,.190,.142,.012),
+        (.928,.172,.128,.014),(.972,.158,.108,.006)]], ochre, "pelvis", True)
+surface("Gold waist belt", [waist(*row) for row in [(.925,.174,.130,.001),(.941,.171,.125,.001),
+        (.955,.166,.122,.001),(.966,.163,.116,.001)]], gold, "pelvis", True)
 for z in (.922, .932, .963):
     ring("Engraved waist trim", (0, .016, z), (.173, .127, 0), bright, "pelvis", .006)
 jewel("Waist clasp", (0, -.122, .944), (.057,.02,.033), gold, "pelvis")
@@ -210,11 +212,11 @@ for side, suffix in ((1,"l"),(-1,"r")):
                  -.013+(ry+pleat*cos(8*tau*i/56+z*11))*sin(tau*i/56),
                  z+.007*sin(5*tau*i/56)) for i in range(56)]
 
-    coords = [(.275,.081,.078),(.31,.09,.082),(.37,.088,.085),(.435,.094,.094),(.51,.114,.10),(.6,.118,.116),
+    coords = [(.177,.067,.067),(.224,.078,.073),(.282,.086,.079),(.37,.088,.085),(.435,.094,.094),(.51,.114,.10),(.6,.118,.116),
               (.69,.135,.138),(.76,.139,.142),(.835,.139,.135),(.903,.114,.123),(.952,.093,.103)]
     surface("Pleated dhoti "+suffix, [dhoti_row(*row) for row in coords], ochre, leg_weight, True)
-    for lower in (.286, .307):
-        surface("Dhoti border", [dhoti_row(lower,.087,.084), dhoti_row(lower+.011,.091,.087)], gold, leg_weight, True)
+    for lower in (.204, .223):
+        surface("Dhoti border", [dhoti_row(lower,.076,.075), dhoti_row(lower+.011,.077,.077)], gold, leg_weight, True)
 
     wrist = rig.data.bones["hand_"+suffix].head_local
     elbow = rig.data.bones["lowerarm_"+suffix].head_local
@@ -229,22 +231,59 @@ for side, suffix in ((1,"l"),(-1,"r")):
         ring("Anklet", (side*.187,-.026,z), (.061,.057,.006), gold, "calf_"+suffix,.006)
     ring("Sandal binding", (side*.191,-.104,.032),(.061,.013,.032),cord,"foot_"+suffix,.006)
 
-# Pleated drape crosses the chest, then falls along the back.
-def drape_weight(vertex):
-    if vertex.z > 1.32:
-        return {"spine_03": .78, "clavicle_l": .22}
-    if vertex.z > 1.14:
-        return {"spine_03": .7, "spine_02": .3}
-    return {"spine_02": .38, "pelvis": .62}
+# The outer dhoti gathers around the hips and hangs in deep curved folds.
+def wrap_weight(vertex):
+    side = "l" if vertex.x >= 0 else "r"
+    rise = max(0, min(1, (vertex.z-.53)/.43))
+    calf = max(0, min(1, (.46-vertex.z)/.23)) * (1-rise)
+    return {"pelvis": rise, "thigh_"+side: 1-rise-calf, "calf_"+side: calf}
 
-route = [(-.142,-.086,.958),(-.105,-.107,1.016),(-.074,-.119,1.101),(-.030,-.134,1.19),
-         (.035,-.143,1.271),(.11,-.113,1.336),(.155,-.064,1.39),(.158,.006,1.426),
-         (.145,.063,1.402),(.115,.094,1.326),(.093,.115,1.198),(.067,.127,1.077),(.048,.142,.924)]
-drape = [[(x+(j/12-.5)*.111, y+.009*sin(j*2.3+i*.38), z-(j/12-.5)*.04) for j in range(13)]
-          for i,(x,y,z) in enumerate(route)]
-surface("Pleated uttariya", drape, teal, drape_weight)
-for first, last in ((0,1),(11,12)):
-    surface("Drape gold selvage", [[row[first],row[last]] for row in drape], bright, drape_weight)
+
+def outer_wrap(rows, columns):
+    result = []
+    for j in range(rows):
+        u = j/(rows-1)
+        row = []
+        for i in range(columns):
+            v = i/(columns-1)
+            angled = (v-.5)*tau*.86
+            spread = sin(pi*u)*.022
+            folds = .012*cos(tau*(u*7+.20*sin(angled*1.3)))
+            z = .931 - u*(.68-.12*abs(sin(angled)))-.038*sin(pi*u)*cos(angled)
+            x = (.186 + spread + .032*u + folds)*sin(angled)
+            y = .012-(.153+folds+.009*sin(angled*4))*cos(angled)
+            row.append((x,y,z))
+        result.append(row)
+    return result
+
+wrap = outer_wrap(43,77)
+surface("Gathered outer dhoti", wrap, ochre, wrap_weight)
+for k, mat in ((40,teal),(41,gold)):
+    surface("Woven dhoti hem", wrap[k:k+2], mat, wrap_weight)
+fall = [[(-.048+i*.009,
+          -.165-.018*sin(pi*j/19)+.011*cos(i*2+j*.11),
+          .922-j*.034-i*.001)
+         for i in range(12)] for j in range(20)]
+surface("Center dhoti panel", fall, ochre, wrap_weight)
+for k, mat in ((0,gold),(1,teal),(9,teal),(10,gold)):
+    surface("Center panel brocade",[[row[k],row[k+1]] for row in fall],mat,wrap_weight)
+
+def on_chest(v):
+    if v.z > 1.22:
+        return {"spine_03":1}
+    if v.z < 1.03:
+        return {"pelvis":.8,"spine_02":.2}
+    return {"spine_03":.58,"spine_02":.42}
+
+def skin_surface(x,z,front=True):
+    start = -.45 if front else .45
+    hit, location, _, _ = body.ray_cast(Vector((x,start,z)),Vector((0,1 if front else -1,0)))
+    return (x, location.y + (-.003 if front else .003) if hit else (-.09 if front else .09), z)
+
+thread_front = [skin_surface(.125-.25*(i/27),1.409-.455*(i/27)) for i in range(28)]
+thread_back = [skin_surface(.122-.238*(i/27),1.413-.45*(i/27), False) for i in range(28)]
+tube("Ivory sacred thread",thread_front,[.0022]*28,ivory,on_chest,8)
+tube("Ivory sacred thread rear",thread_back,[.0022]*28,ivory,on_chest,8)
 for t in (.96, 1.0):
     pts = [(t*.091*cos(tau*j/64), -.019+t*.095*sin(tau*j/64), 1.428 + .063*sin(tau*j/64))
            for j in range(65)]
@@ -270,16 +309,63 @@ if not hair:
     jewel("Tied crown knot", (0,.034,1.718),(.05,.056,.062),hair_color,"head")
     ring("Hair cord",(0,.035,1.692),(.048,.05,0),gold,"head",.004)
 
+# Wave the groom in overlapping tapered locks, keeping it clear of the jaw and jewelry.
+hair_edge = material("Hair strand variation", (.035,.022,.019), .74)
+for i in range(28):
+    flank = -1 if i%2 else 1
+    drift = (i//2)/13
+    lock = []
+    for j in range(21):
+        u = j/20
+        lock.append((flank*(.044+.054*drift+.010*sin(u*8+drift*7)*sin(pi*u)),
+                    -.002+.087*(1-drift)+.019*sin(u*pi)+.011*cos(u*9+i),
+                    1.651-.244*u+.014*sin(i*2)*u))
+    widths = [(.005+.007*sin(pi*j/20))*(1-.70*(j/20)**4) for j in range(21)]
+    tube("Rolled wavy hair locks", lock, widths, hair_edge if i%5==0 else hair_color, "head", 8)
+
+# Circlet fitted to the head, with repousse-like leaf relief and a central stone.
+rear = [( .087*cos(tau*i/64), -.018+.093*sin(tau*i/64),
+          1.654-.012*max(0,sin(tau*i/64))) for i in range(65)]
+tube("Gold diadem band",rear,[.0065]*65,gold,"head",12)
+arc = [(-.085+.17*i/48, -.112+.047*abs((i-24)/24)**1.76,
+        1.639+.032*(1-abs((i-24)/24)**1.4)) for i in range(49)]
+tube("Gold temple circlet",arc,[.006]*49,bright,"head",10)
+for i in range(3,46,4):
+    x,y,z = arc[i]
+    width = .011
+    tip = .018+.006*cos((i-24)*pi/48)
+    oval = [(x + width*sin(tau*j/24)*sin(pi*j/24),y-.003,
+             z+tip*sin(pi*j/24)) for j in range(25)]
+    tube("Embossed diadem leaf",oval,[.0018]*25,gold,"head",7)
+    jewel("Granulated gold bead",(x,y-.006,z-.003),(.0026,.0021,.0026),bright,"head")
+jewel("Diadem center setting", (0,-.121,1.681),(.018,.011,.027),gold,"head")
+jewel("Diadem center carnelian", (0,-.132,1.681),(.008,.0045,.011),garnet,"head")
+for z in (1.698,1.704):
+    ring("Topknot gold band",(0,.035,z),(.048,.050,0),bright,"head",.003)
+for side, name in ((1,"l"),(-1,"r")):
+    b=rig.data.bones["upperarm_"+name]
+    direction=(b.tail_local-b.head_local).normalized()
+    u=direction.cross(Vector((0,1,0))).normalized()
+    v=direction.cross(u).normalized()
+    for shift in (.075,.092,.107):
+        spot=b.head_local+direction*shift
+        radius=.063-(shift-.075)*.20
+        motif=[spot+radius*(u*cos(tau*j/36)+v*sin(tau*j/36)) for j in range(37)]
+        tube("Gold armlet rim",motif,[.004]*37,gold,"upperarm_"+name)
+    x=side*.247
+    jewel("Armlet embossing",(x,-.081,1.283),(.025,.011,.021),bright,"upperarm_"+name)
+    jewel("Bell earring",(side*.081,-.038,1.523),(.012,.009,.008),gold,"head")
+
 # Project the tilaka to the anatomical forehead.
 def forehead(x,z):
     hit, location, _, _ = body.ray_cast(Vector((x,-.35,z)),Vector((0,1,0)))
     return (x, location.y-.0018 if hit else -.133, z)
 
 for side in (-1,1):
-    mark = [forehead(side*x,z) for x,z in ((.006,1.622),(.010,1.637),(.011,1.657))]
-    tube("Urdhva pundra",mark,[.0018,.002,.0014],tilaka,"head",6)
+    mark = [forehead(side*x,z) for x,z in ((0,1.616),(.007,1.622),(.010,1.631),(.010,1.655))]
+    tube("Urdhva pundra",mark,[.0016,.0018,.002,.0015],garnet,"head",6)
 mark = [forehead(0,z) for z in (1.623,1.635,1.646)]
-tube("Tilaka center",mark,[.0014,.0017,.0010],garnet,"head",6)
+tube("Tilaka center",mark,[.0012,.0013,.0010],tilaka,"head",6)
 
 if eyes:
     bpy.context.view_layer.update()
@@ -318,15 +404,16 @@ tube("Leather grip",points[20:29],[.025]*9,cord,"hand_l")
 # Combine small authoring pieces by material. Vertex groups retain deform weights.
 by_material = {}
 for part in parts:
-    by_material.setdefault(part.data.materials[0], []).append(part)
-for mat, group in by_material.items():
+    bow = part.name.startswith(("Kodanda", "Bowstring", "Leather grip"))
+    by_material.setdefault((part.data.materials[0], bow), []).append(part)
+for (mat, bow), group in by_material.items():
     bpy.ops.object.select_all(action="DESELECT")
     for obj in group:
         obj.select_set(True)
     bpy.context.view_layer.objects.active = group[0]
     if len(group) > 1:
         bpy.ops.object.join()
-    group[0].name = mat.name
+    group[0].name = ("Kodanda · " if bow else "") + mat.name
 
 moving = ["pelvis","spine_03","head"] + [
     limb+"_"+side for side in ("l","r") for limb in ("upperarm","lowerarm","hand","thigh","calf","foot")
@@ -354,13 +441,14 @@ def animate(name, keys):
         for bone in rig.pose.bones:
             bone.matrix_basis = Matrix.Identity(4)
         pelvis = rig.pose.bones["pelvis"]
-        pelvis.location.z = .009*sin(frame*.13)
+        pelvis.location.z = 0 if name == "Neutral" else .009*sin(frame*.13)
         rig.pose.bones["spine_03"].rotation_quaternion = (cos(walk*.06), 0, sin(walk*.06), 0)
         rig.pose.bones["head"].rotation_quaternion = (cos(shot*.11), 0, sin(shot*.11), 0)
-        point("upperarm_l", (.15+shot*.82, -.26-shot*.44, -.96+shot*.91))
-        point("lowerarm_l", (.10+shot*.58, -.98, -.22+shot*.28))
-        point("upperarm_r", (-.15-shot*.56, .17-walk*.32, -.96+shot*.68))
-        point("lowerarm_r", (.07+shot*.78, -.44-shot*.24, -.88+shot*.86))
+        if name != "Neutral":
+            point("upperarm_l", (.15+shot*.82, -.26-shot*.44, -.96+shot*.91))
+            point("lowerarm_l", (.10+shot*.58, -.98, -.22+shot*.28))
+            point("upperarm_r", (-.15-shot*.56, .17-walk*.32, -.96+shot*.68))
+            point("lowerarm_r", (.07+shot*.78, -.44-shot*.24, -.88+shot*.86))
         if name == "Walk":
             for side, sign in (("l",1),("r",-1)):
                 p = walk*sign
@@ -377,6 +465,7 @@ def animate(name, keys):
     track.strips.new(name, int(action.frame_range[0]), action)
 
 
+animate("Neutral",[(1,0,0),(30,0,0)])
 animate("Idle",[(1,0,0),(20,.10,.02),(40,0,0),(58,-.10,0),(76,0,0)])
 animate("Walk",[(1,0,0),(9,1,0),(17,0,0),(25,-1,0),(33,0,0)])
 animate("Attack",[(1,0,0),(12,0,.32),(24,0,1),(33,0,1),(38,0,.7),(53,0,0),(63,0,0)])

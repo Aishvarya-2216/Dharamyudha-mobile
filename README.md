@@ -2,7 +2,7 @@
 
 An iOS-first 2.5D fighting game inspired by the Ramayana. The current review is focused on **Rama**.
 
-The production entry opens a Babylon.js viewer with a rotatable, skinned Rama GLB, a face close-up, front, side and rear cameras, a Kodanda bow view, and idle, walk and bow-draw clips. The current asset is a technical study. The first in-engine render was rejected at visual review, so Rama’s final appearance is awaiting art-direction approval.
+The production entry opens a Babylon.js viewer with a rotatable, skinned Rama GLB, a face close-up, front, side and rear cameras, a Kodanda bow view, and idle, walk and bow-draw clips. The current asset is a technical study. The supplied Rama reference sheets guide the revised study. The final model is awaiting production sculpting and visual approval.
 
 ## Review on iPhone
 

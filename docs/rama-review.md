@@ -4,7 +4,7 @@ The first in-engine image shows the rig and viewer milestone. The visual standar
 
 ## Evidence
 
-[Proposed look-development concept](../public/review/rama-look-development.webp). This is generated reference art.
+The supplied front, side, rear and face images set the art direction. They specify natural slate-blue skin with brown eyes, a calm youthful face, a high tied knot with shoulder-length waves, engraved gold jewelry, an ivory sacred thread, and a layered saffron dhoti with patterned borders. The neutral viewer pose is for checking silhouette and proportions against those images. The original generated concept preceded those references and is retained as a historical study.
 
 - [First in-engine front view](../public/review/01-first-render.png)
 - [Current full-body view](../public/review/rama-front.webp)

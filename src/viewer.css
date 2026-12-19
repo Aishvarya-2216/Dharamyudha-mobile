@@ -44,3 +44,5 @@ legend{padding:0}
   .group button{min-height:37px}
 }
 #viewer-status a{color:inherit;pointer-events:auto;text-decoration-thickness:1px;text-underline-offset:3px}
+
+#poses{grid-template-columns:repeat(4,minmax(0,1fr))}

@@ -26,9 +26,14 @@ source = os.environ.get("RAMA_SKIN_SOURCE")
 if source:
     skin = Image.open(source).convert("RGB")
     skin.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
-    skin = skin.point(
-        [round(255 * ((index / 255) ** 1.23) * .86) for index in range(256)]
-        + [round(255 * ((index / 255) ** 1.24) * .74) for index in range(256)]
-        + [round(255 * ((index / 255) ** 1.14) * .71) for index in range(256)]
-    )
+    # Retain the source map's fine variation while shifting skin toward the
+    # cool slate-blue in the supplied artwork and keeping warmth around the eyes and mouth.
+    toned = []
+    for r, g, b in skin.get_flattened_data():
+        luminance = .31*r + .55*g + .14*b
+        rose = max(0, r-g-21) * .29
+        toned.append((min(255, round(luminance*.80+rose+7)),
+                      min(255, round(luminance*.86+6)),
+                      min(255, round(luminance*.98+8))))
+    skin.putdata(toned)
     skin.save(work / "rama-skin.jpg", quality=90, optimize=True)

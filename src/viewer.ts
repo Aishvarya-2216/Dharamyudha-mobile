@@ -55,13 +55,13 @@ async function showRama() {
   camera.attachControl(canvas, true)
 
   const fill = new HemisphericLight('Cool studio fill', new Vector3(.4, 1, .52), scene)
-  fill.diffuse = new Color3(.71, .79, .96)
+  fill.diffuse = new Color3(.84, .88, 1)
   fill.groundColor = new Color3(.32, .25, .24)
-  fill.intensity = 1.26
+  fill.intensity = 1.12
   const key = new DirectionalLight('Warm key', new Vector3(.52, -.91, -.72), scene)
   key.position.set(-3, 5, 4)
   key.intensity = 2.42
-  key.diffuse = new Color3(1, .82, .66)
+  key.diffuse = new Color3(1, .93, .85)
   const rim = new DirectionalLight('Cool rim', new Vector3(-.35, -.46, .82), scene)
   rim.intensity = 1.7
   rim.diffuse = new Color3(.58, .72, 1)
@@ -78,7 +78,7 @@ async function showRama() {
   const asset = await ImportMeshAsync(new URL('models/rama-review.glb', base).href, scene)
   for (const mesh of asset.meshes) mesh.isPickable = false
   const animations = new Map(asset.animationGroups.map(clip => [clip.name, clip]))
-  for (const name of ['Idle', 'Walk', 'Attack']) {
+  for (const name of ['Neutral', 'Idle', 'Walk', 'Attack']) {
     if (!animations.has(name)) throw new Error('Rama animation data is incomplete.')
   }
   const presets = {
@@ -119,6 +119,8 @@ async function showRama() {
     face: [1.47, 1.53, .79, 0, 1.65, .03],
     weapon: [1.28, 1.56, 2.83, .35, 1.04, .12],
   }
+  let currentClip = 'Neutral'
+  const weapon = asset.meshes.filter(mesh => mesh.name.startsWith('Kodanda'))
   for (const button of views) button.addEventListener('click', () => {
     const [theta, beta, radius, x, y, z] = locations[button.dataset.view as keyof typeof locations]
     camera.inertialAlphaOffset = 0
@@ -128,9 +130,15 @@ async function showRama() {
     camera.alpha = theta
     camera.beta = beta
     camera.radius = radius
+    if (button.dataset.view === 'weapon' && currentClip === 'Neutral') {
+      play('Idle')
+      select(clips, clips.find(clip => clip.dataset.animation === 'Idle')!)
+    }
     select(views, button)
   })
   function play(name: string) {
+    currentClip = name
+    for (const mesh of weapon) mesh.setEnabled(name !== 'Neutral')
     for (const clip of animations.values()) clip.stop()
     animations.get(name)?.start(true)
   }
@@ -141,7 +149,7 @@ async function showRama() {
     }
     select(clips, button)
   })
-  play('Idle')
+  play('Neutral')
 
   const size = new ResizeObserver(() => engine.resize())
   size.observe(canvas)
@@ -165,6 +173,7 @@ async function showRama() {
   void onNativePause(() => engine.stopRenderLoop()).catch(console.warn)
   canvas.addEventListener('pointerdown', () => { if (!document.hidden) engine.runRenderLoop(render) })
   engine.runRenderLoop(render)
+  await scene.whenReadyAsync()
   status.hidden = true
 }
 
