@@ -1,0 +1,179 @@
+import './viewer.css'
+import { Engine } from '@babylonjs/core/Engines/engine'
+import { Scene } from '@babylonjs/core/scene'
+import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera'
+import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight'
+import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight'
+import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
+import { Color3, Color4 } from '@babylonjs/core/Maths/math.color'
+import { Vector3 } from '@babylonjs/core/Maths/math.vector'
+import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder'
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
+import { ImportMeshAsync } from '@babylonjs/core/Loading/sceneLoader'
+import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent'
+import '@babylonjs/loaders/glTF/2.0/glTFLoader'
+import { onNativePause } from './platform'
+import { startOfflineSupport } from './offline'
+
+const canvas = document.querySelector<HTMLCanvasElement>('#rama-view')!
+const status = document.querySelector<HTMLElement>('#viewer-status')!
+const quality = document.querySelector<HTMLSelectElement>('#quality')!
+const views = [...document.querySelectorAll<HTMLButtonElement>('[data-view]')]
+const clips = [...document.querySelectorAll<HTMLButtonElement>('[data-animation]')]
+
+function select(buttons: HTMLButtonElement[], active: HTMLButtonElement) {
+  for (const button of buttons) button.setAttribute('aria-pressed', String(button === active))
+}
+
+async function showRama() {
+  const engine = new Engine(canvas, true, { stencil: false, preserveDrawingBuffer: false })
+  if (engine.webGLVersion < 2) {
+    engine.dispose()
+    throw new Error('Open this preview in a browser with WebGL 2 enabled.')
+  }
+  engine.maxFPS = 60
+  const scene = new Scene(engine)
+  scene.useRightHandedSystem = true
+  scene.clearColor = new Color4(.085, .092, .125, 1)
+  scene.fogMode = Scene.FOGMODE_EXP2
+  scene.fogColor = new Color3(.085, .092, .125)
+  scene.fogDensity = .14
+  scene.skipPointerMovePicking = true
+  scene.skipPointerDownPicking = true
+  scene.skipPointerUpPicking = true
+  const camera = new ArcRotateCamera('Studio camera', Math.PI / 2, Math.PI / 2.06, 3.91, new Vector3(0, .98, 0), scene)
+  camera.fov = .57
+  camera.minZ = .035
+  camera.maxZ = 52
+  camera.lowerRadiusLimit = .26
+  camera.upperRadiusLimit = 7
+  camera.lowerBetaLimit = .46
+  camera.upperBetaLimit = 2.05
+  camera.wheelDeltaPercentage = .024
+  camera.pinchDeltaPercentage = .012
+  camera.panningSensibility = 0
+  camera.attachControl(canvas, true)
+
+  const fill = new HemisphericLight('Cool studio fill', new Vector3(.4, 1, .52), scene)
+  fill.diffuse = new Color3(.71, .79, .96)
+  fill.groundColor = new Color3(.32, .25, .24)
+  fill.intensity = 1.26
+  const key = new DirectionalLight('Warm key', new Vector3(.52, -.91, -.72), scene)
+  key.position.set(-3, 5, 4)
+  key.intensity = 2.42
+  key.diffuse = new Color3(1, .82, .66)
+  const rim = new DirectionalLight('Cool rim', new Vector3(-.35, -.46, .82), scene)
+  rim.intensity = 1.7
+  rim.diffuse = new Color3(.58, .72, 1)
+
+  const floor = CreateGround('Studio floor', { width: 45, height: 45 }, scene)
+  const floorMat = new StandardMaterial('Charcoal floor', scene)
+  floorMat.diffuseColor = new Color3(.108, .092, .104)
+  floorMat.specularColor = Color3.Black()
+  floor.material = floorMat
+  floor.position.y = -.017
+  floor.receiveShadows = true
+
+  const base = new URL(import.meta.env.BASE_URL, document.baseURI)
+  const asset = await ImportMeshAsync(new URL('models/rama-review.glb', base).href, scene)
+  for (const mesh of asset.meshes) mesh.isPickable = false
+  const animations = new Map(asset.animationGroups.map(clip => [clip.name, clip]))
+  for (const name of ['Idle', 'Walk', 'Attack']) {
+    if (!animations.has(name)) throw new Error('Rama animation data is incomplete.')
+  }
+  const presets = {
+    low: { ratio: .64, shadow: 0 }, medium: { ratio: .91, shadow: 512 },
+    high: { ratio: 1.2, shadow: 1024 }, ultra: { ratio: 1.55, shadow: 1024 },
+  }
+  let shadow: ShadowGenerator | undefined
+  let maximum = 1
+  let scale = 1
+  let lowSamples = 0
+  let highSamples = 0
+  function setScale(ratio: number) {
+    scale = ratio
+    engine.setHardwareScalingLevel(1 / ratio)
+    engine.resize()
+  }
+  function setQuality() {
+    const preset = presets[quality.value as keyof typeof presets] ?? presets.medium
+    maximum = Math.min(devicePixelRatio || 1, preset.ratio)
+    setScale(maximum)
+    shadow?.dispose()
+    shadow = undefined
+    if (preset.shadow) {
+      shadow = new ShadowGenerator(preset.shadow, key)
+      shadow.usePercentageCloserFiltering = true
+      shadow.normalBias = .014
+      shadow.darkness = .25
+      for (const mesh of asset.meshes) if (mesh.getTotalVertices()) shadow.addShadowCaster(mesh, false)
+    }
+  }
+  quality.addEventListener('change', setQuality)
+  setQuality()
+
+  const locations = {
+    front: [Math.PI / 2, 1.52, 3.96, 0, .95, 0],
+    side: [0, 1.52, 3.96, 0, .95, 0],
+    rear: [-Math.PI / 2, 1.52, 3.96, 0, .95, 0],
+    face: [1.47, 1.53, .79, 0, 1.65, .03],
+    weapon: [1.28, 1.56, 2.83, .35, 1.04, .12],
+  }
+  for (const button of views) button.addEventListener('click', () => {
+    const [theta, beta, radius, x, y, z] = locations[button.dataset.view as keyof typeof locations]
+    camera.inertialAlphaOffset = 0
+    camera.inertialBetaOffset = 0
+    camera.inertialRadiusOffset = 0
+    camera.setTarget(new Vector3(x, y, z))
+    camera.alpha = theta
+    camera.beta = beta
+    camera.radius = radius
+    select(views, button)
+  })
+  function play(name: string) {
+    for (const clip of animations.values()) clip.stop()
+    animations.get(name)?.start(true)
+  }
+  for (const button of clips) button.addEventListener('click', () => {
+    play(button.dataset.animation!)
+    if (button.dataset.animation !== 'Idle' && views.some(view => ['face', 'weapon'].includes(view.dataset.view!) && view.getAttribute('aria-pressed') === 'true')) {
+      views[0].click()
+    }
+    select(clips, button)
+  })
+  play('Idle')
+
+  const size = new ResizeObserver(() => engine.resize())
+  size.observe(canvas)
+  let sampleAt = performance.now() + 3000
+  const render = () => {
+    scene.render()
+    const now = performance.now()
+    if (now < sampleAt) return
+    sampleAt = now + 1800
+    const fps = engine.getFps()
+    lowSamples = fps < 44 ? lowSamples + 1 : 0
+    highSamples = fps > 56 ? highSamples + 1 : 0
+    if (lowSamples >= 2 && scale > .54) setScale(Math.max(.54, scale - .12))
+    if (highSamples >= 4 && scale < maximum) setScale(Math.min(maximum, scale + .08))
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) engine.stopRenderLoop()
+    else engine.runRenderLoop(render)
+  })
+  // A native interruption stops rendering until the app is visible or the user touches the canvas.
+  void onNativePause(() => engine.stopRenderLoop()).catch(console.warn)
+  canvas.addEventListener('pointerdown', () => { if (!document.hidden) engine.runRenderLoop(render) })
+  engine.runRenderLoop(render)
+  status.hidden = true
+}
+
+void showRama().catch(error => {
+  console.error(error)
+  status.textContent = 'WebGL 2 is required to rotate Rama in this browser.'
+  const fallback = document.createElement('a')
+  fallback.textContent = ' Open the latest in-engine still.'
+  fallback.href = './review/rama-front.webp'
+  status.append(fallback)
+})
+window.addEventListener('load', () => { void startOfflineSupport().catch(console.warn) })

@@ -1,0 +1,107 @@
+import type { Input } from './combat'
+import type { Button } from './roster'
+
+const actionKeys: Record<string, Button> = { KeyJ: 'punch', KeyK: 'kick', KeyL: 'weapon', KeyI: 'special', Space: 'dodge' }
+const movement = new Set(['KeyA', 'KeyD', 'KeyW', 'KeyS', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyU', 'ShiftLeft', 'ShiftRight'])
+const TOUCH_ACTIONS = ['punch', 'kick', 'weapon', 'special', 'dodge']
+
+export class Controls {
+  private keys = new Set<string>()
+  private pointers = new Map<number, string>()
+  private pending: Button[] = []
+  private steering: number | null = null
+  private x = 0
+  private y = 0
+  private active = false
+
+  constructor(private readonly stick: HTMLElement, actionArea: HTMLElement) {
+    window.addEventListener('keydown', event => {
+      if (!this.active) return
+      const action = actionKeys[event.code]
+      if (!action && !movement.has(event.code)) return
+      event.preventDefault()
+      this.keys.add(event.code)
+      if (action && !event.repeat) this.pending.push(action)
+    })
+    window.addEventListener('keyup', event => this.keys.delete(event.code))
+    window.addEventListener('blur', () => this.clear())
+    stick.addEventListener('pointerdown', event => {
+      if (!this.active || this.steering !== null) return
+      this.steering = event.pointerId
+      stick.setPointerCapture(event.pointerId)
+      this.steer(event)
+    })
+    stick.addEventListener('pointermove', event => this.steer(event))
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
+      stick.addEventListener(type, event => {
+        if (this.steering === event.pointerId) {
+          this.steering = null
+          this.drawStick(0, 0)
+        }
+      })
+    }
+    actionArea.querySelectorAll<HTMLButtonElement>('[data-action]').forEach(button => {
+      const action = button.dataset.action!
+      const pointer = (event: PointerEvent) => {
+        event.preventDefault()
+        if (!this.active || this.pointers.has(event.pointerId)) return
+        button.setPointerCapture(event.pointerId)
+        this.pointers.set(event.pointerId, action)
+        button.classList.add('pressed')
+        if (TOUCH_ACTIONS.includes(action)) this.pending.push(action as Button)
+      }
+      const release = (event: PointerEvent) => {
+        this.pointers.delete(event.pointerId)
+        if (![...this.pointers.values()].includes(action)) button.classList.remove('pressed')
+      }
+      button.addEventListener('pointerdown', pointer)
+      for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) button.addEventListener(type, release)
+      button.addEventListener('click', event => {
+        if (this.active && event.detail === 0 && TOUCH_ACTIONS.includes(action)) this.pending.push(action as Button)
+      })
+    })
+  }
+
+  enable(active: boolean) {
+    this.active = active
+    this.clear()
+  }
+
+  read(): Input {
+    const has = (...codes: string[]) => codes.some(code => this.keys.has(code))
+    const pressed = this.pending
+    this.pending = []
+    return {
+      move: this.x || Number(has('KeyD', 'ArrowRight')) - Number(has('KeyA', 'ArrowLeft')),
+      jump: this.y < -.56 || has('KeyW', 'ArrowUp'),
+      crouch: this.y > .48 || has('KeyS', 'ArrowDown'),
+      block: has('KeyU', 'ShiftLeft', 'ShiftRight') || [...this.pointers.values()].includes('block'),
+      presses: pressed,
+    }
+  }
+
+  private clear() {
+    this.keys.clear()
+    this.pending = []
+    this.pointers.clear()
+    this.steering = null
+    this.drawStick(0, 0)
+    document.querySelectorAll('.pressed').forEach(element => element.classList.remove('pressed'))
+  }
+
+  private steer(event: PointerEvent) {
+    if (event.pointerId !== this.steering) return
+    const bounds = this.stick.getBoundingClientRect()
+    const dx = (event.clientX - bounds.x - bounds.width / 2) / (bounds.width * .36)
+    const dy = (event.clientY - bounds.y - bounds.height / 2) / (bounds.height * .36)
+    const divisor = Math.max(1, Math.hypot(dx, dy))
+    this.drawStick(dx / divisor, dy / divisor)
+  }
+
+  private drawStick(x: number, y: number) {
+    this.x = Math.abs(x) > .18 ? x : 0
+    this.y = y
+    this.stick.style.setProperty('--joy-x', x.toFixed(3))
+    this.stick.style.setProperty('--joy-y', y.toFixed(3))
+  }
+}

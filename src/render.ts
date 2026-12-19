@@ -1,0 +1,425 @@
+import { Engine } from '@babylonjs/core/Engines/engine'
+import { Scene } from '@babylonjs/core/scene'
+import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
+import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight'
+import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight'
+import { PointLight } from '@babylonjs/core/Lights/pointLight'
+import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
+import { Mesh } from '@babylonjs/core/Meshes/mesh'
+import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder'
+import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder'
+import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder'
+import { Texture } from '@babylonjs/core/Materials/Textures/texture'
+import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial'
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
+import { Color3, Color4 } from '@babylonjs/core/Maths/math.color'
+import { Vector3 } from '@babylonjs/core/Maths/math.vector'
+import { ImportMeshAsync } from '@babylonjs/core/Loading/sceneLoader'
+import '@babylonjs/loaders/glTF/2.0/glTFLoader'
+import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent'
+import type { Combat, Fighter, Hit } from './combat'
+import { roster, type FighterId } from './roster'
+import type { Settings } from './settings'
+
+const MODEL_ROOT = new URL(import.meta.env.BASE_URL, document.baseURI)
+const joints = ['Hips', 'Torso', 'Head', 'ArmL', 'ArmR', 'ElbowL', 'ElbowR', 'LegL', 'LegR', 'KneeL', 'KneeR'] as const
+type Joint = typeof joints[number]
+type Pose = Record<Joint, [number, number, number]>
+const limbs = (pose: Pose, side: 'L' | 'R', upper: number, lower: number) => {
+  pose['Arm' + side as Joint][0] = upper
+  pose['Elbow' + side as Joint][0] = lower
+}
+
+interface Model {
+  root: TransformNode
+  joints: Record<Joint, TransformNode>
+  hipsHeight: number
+}
+interface Particle {
+  mesh: Mesh
+  velocity: Vector3
+  age: number
+  life: number
+}
+type Flame = { lobes: Mesh[]; ember: Mesh; x: number; z: number }
+
+async function model(scene: Scene, id: FighterId): Promise<Model> {
+  const { asset, rig } = roster[id]
+  if (rig !== 'phase-one') throw new Error('Unsupported fighter rig')
+  const root = new TransformNode(id, scene)
+  const imported = await ImportMeshAsync(new URL(asset, MODEL_ROOT).href, scene)
+  for (const mesh of imported.meshes) if (!mesh.parent) mesh.parent = root
+  const bones = Object.fromEntries(joints.map(name => {
+    const bone = imported.transformNodes.find(node => node.name === name)
+    if (!bone) throw new Error(`Missing ${name} in ${id}`)
+    bone.rotationQuaternion = null
+    return [name, bone]
+  })) as Model['joints']
+  return { root, joints: bones, hipsHeight: bones.Hips.position.y }
+}
+
+function emissive(scene: Scene, name: string, color: Color3) {
+  const mat = new StandardMaterial(name, scene)
+  mat.disableLighting = true
+  mat.emissiveColor = color
+  mat.diffuseColor = Color3.Black()
+  mat.specularColor = Color3.Black()
+  return mat
+}
+
+export class Renderer {
+  private readonly engine: Engine
+  private readonly scene: Scene
+  private readonly camera: FreeCamera
+  private readonly sun: DirectionalLight
+  private readonly particles: Particle[] = []
+  private readonly flames: Flame[] = []
+  private readonly ash: Mesh[] = []
+  private readonly spark: StandardMaterial
+  private readonly shield: StandardMaterial
+  private readonly bright: StandardMaterial
+  private readonly braziers: PointLight[] = []
+  private readonly arrows: [Mesh, Mesh]
+  private readonly shadowCasters: Mesh[] = []
+  private shadow?: ShadowGenerator
+  private fighters?: [Model, Model]
+  private time = 0
+  private shake = 0
+  private cursor = 0
+  private particleCount = 8
+  private cameraX = 0
+  private readonly observer: ResizeObserver
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.engine = new Engine(canvas, true, { stencil: false, preserveDrawingBuffer: false, doNotHandleContextLost: false })
+    if (this.engine.webGLVersion < 2) {
+      this.engine.dispose()
+      throw new Error('This build requires WebGL 2.')
+    }
+    this.engine.maxFPS = 60
+    this.scene = new Scene(this.engine)
+    this.scene.skipPointerMovePicking = true
+    this.scene.skipPointerDownPicking = true
+    this.scene.skipPointerUpPicking = true
+    this.scene.useRightHandedSystem = true
+    this.scene.clearColor = new Color4(.31, .24, .18, 1)
+    this.scene.fogMode = Scene.FOGMODE_EXP2
+    this.scene.fogColor = new Color3(.27, .19, .126)
+    this.scene.fogDensity = .031
+    this.scene.ambientColor = new Color3(.56, .46, .35)
+    this.camera = new FreeCamera('Fight camera', new Vector3(0, 2.65, 9.2), this.scene)
+    this.camera.fov = .59
+    this.camera.minZ = .12
+    this.camera.maxZ = 92
+    const fill = new HemisphericLight('Skylight', new Vector3(-.25, 1, .2), this.scene)
+    fill.intensity = 1.02
+    fill.diffuse = new Color3(.86, .84, .77)
+    fill.groundColor = new Color3(.41, .33, .26)
+    this.sun = new DirectionalLight('Evening sun', new Vector3(.68, -1, -.73), this.scene)
+    this.sun.position = new Vector3(-7, 11, 8)
+    this.sun.intensity = 2.24
+    this.sun.diffuse = new Color3(1, .75, .48)
+    this.sun.shadowMinZ = 1
+    this.sun.shadowMaxZ = 36
+    this.sun.orthoLeft = -10
+    this.sun.orthoRight = 10
+    this.sun.orthoTop = 6
+    this.sun.orthoBottom = -7
+    this.sun.autoUpdateExtends = false
+
+    const sunDisc = CreateSphere('Sun', { diameter: 5.4, segments: 12 }, this.scene)
+    const disk = emissive(this.scene, 'Sun disc', new Color3(1, .65, .32))
+    disk.fogEnabled = false
+    sunDisc.position.set(-12.5, 9, -30)
+    sunDisc.material = disk
+    sunDisc.isPickable = false
+
+    const ground = CreateGround('Distant ground', { width: 140, height: 110 }, this.scene)
+    const dirt = new StandardMaterial('Volcanic ground', this.scene)
+    dirt.diffuseColor = new Color3(.12, .10, .08)
+    dirt.specularColor = Color3.Black()
+    ground.position.y = -.82
+    ground.material = dirt
+    ground.isPickable = false
+
+    this.spark = emissive(this.scene, 'Copper sparks', new Color3(1, .32, .057))
+    this.shield = emissive(this.scene, 'Guard sparks', new Color3(.42, .83, 1))
+    this.bright = emissive(this.scene, 'Spirit sparks', new Color3(1, .73, .28))
+    const arrow = (slot: number) => {
+      const shaft = CreateCylinder('Kodanda arrow ' + slot, { height: 1, diameter: .026, tessellation: 5 }, this.scene)
+      shaft.rotation.z = Math.PI / 2
+      shaft.material = this.bright
+      shaft.isPickable = false
+      shaft.setEnabled(false)
+      return shaft
+    }
+    this.arrows = [arrow(0), arrow(1)]
+    for (let i = 0; i < 40; i++) {
+      const mesh = CreateSphere('Pooled spark', { diameter: .09, segments: 4 }, this.scene)
+      mesh.material = this.spark
+      mesh.isPickable = false
+      mesh.setEnabled(false)
+      this.particles.push({ mesh, velocity: new Vector3(), age: 0, life: 0 })
+    }
+    for (let i = 0; i < 13; i++) {
+      const mesh = CreateSphere('Airborne ember', { diameter: .022, segments: 4 }, this.scene)
+      mesh.material = i % 4 ? this.spark : this.bright
+      mesh.isPickable = false
+      this.ash.push(mesh)
+    }
+    for (const x of [-7.15, -4.2, 4.2, 7.15]) {
+      const z = Math.abs(x) > 5 ? -2.6 : -3.25
+      const lobes = Array.from({ length: 4 }, (_, i) => {
+        const mesh = CreateSphere('Brazier flame', { diameter: .42 - .052 * i, segments: 7 }, this.scene)
+        mesh.material = i % 2 ? this.bright : this.spark
+        mesh.isPickable = false
+        return mesh
+      })
+      const ember = CreateSphere('Brazier core', { diameter: .26, segments: 8 }, this.scene)
+      ember.position.set(x, 1.04, z)
+      ember.scaling.y = 1.4
+      ember.material = this.bright
+      ember.isPickable = false
+      this.flames.push({ lobes, ember, x, z })
+      if (Math.abs(x) < 5) {
+        const light = new PointLight('Brazier light', new Vector3(x, 1.3, z), this.scene)
+        light.diffuse = new Color3(1, .41, .14)
+        light.intensity = 2.5
+        light.range = 4.6
+        this.braziers.push(light)
+      }
+    }
+    this.observer = new ResizeObserver(() => this.engine.resize())
+    this.observer.observe(canvas)
+  }
+
+  async load(match: Combat, settings: Settings) {
+    const [arena, first, second] = await Promise.all([
+      ImportMeshAsync(new URL('prototype-assets/models/lanka.glb', MODEL_ROOT).href, this.scene),
+      model(this.scene, match.fighters[0].id),
+      model(this.scene, match.fighters[1].id),
+    ])
+    for (const mesh of arena.meshes) {
+      mesh.receiveShadows = true
+      mesh.isPickable = false
+      mesh.freezeWorldMatrix()
+    }
+    const stone = new Texture(new URL('prototype-assets/art/basalt.webp', MODEL_ROOT).href, this.scene)
+    stone.anisotropicFilteringLevel = 4
+    for (const mesh of arena.meshes) {
+      const material = mesh.material
+      if (material instanceof PBRMaterial && (material.name.startsWith('Basalt ') || material.name === 'Deep basalt')) {
+        material.albedoTexture = stone
+      }
+    }
+    this.fighters = [first, second]
+    for (const fighter of this.fighters) {
+      for (const child of fighter.root.getChildMeshes()) {
+        child.isPickable = false
+        if (child instanceof Mesh && child.getTotalVertices()) this.shadowCasters.push(child)
+      }
+    }
+    this.configure(settings)
+  }
+
+  configure(settings: Settings) {
+    const ratio = Math.min(window.devicePixelRatio || 1, settings.quality === 'high' ? 2 : 1.5)
+    this.engine.setHardwareScalingLevel(1 / (ratio * settings.resolution))
+    this.particleCount = settings.quality === 'high' ? 18 : settings.quality === 'medium' ? 12 : 6
+    this.braziers.forEach(light => light.setEnabled(settings.quality !== 'low'))
+    this.ash.forEach((mesh, i) => mesh.setEnabled(i < this.particleCount))
+    this.shadow?.dispose()
+    this.shadow = undefined
+    if (settings.quality !== 'low') {
+      this.shadow = new ShadowGenerator(settings.quality === 'high' ? 1024 : 512, this.sun)
+      this.shadow.usePercentageCloserFiltering = true
+      this.shadow.bias = .0007
+      this.shadow.normalBias = .025
+      this.shadow.darkness = .29
+      for (const mesh of this.shadowCasters) this.shadow.addShadowCaster(mesh, false)
+    }
+    this.engine.resize()
+  }
+
+  get fps() { return this.engine.getFps() }
+
+  play(callback: (seconds: number) => void) {
+    this.stop()
+    let initial = true
+    this.engine.runRenderLoop(() => {
+      callback(initial ? 0 : Math.min(.1, this.engine.getDeltaTime() / 1000))
+      initial = false
+    })
+  }
+
+  stop() {
+    this.engine.stopRenderLoop()
+  }
+
+  dispose() {
+    this.observer.disconnect()
+    this.stop()
+    this.engine.dispose()
+  }
+
+  impact(hit: Hit) {
+    this.shake = hit.type === 'block' ? .032 : hit.damage > 20 ? .09 : .053
+    const tint = hit.type === 'block' ? this.shield : hit.strike === 'special' ? this.bright : this.spark
+    for (let i = 0; i < this.particleCount; i++) {
+      const p = this.particles[this.cursor++ % this.particles.length]
+      p.age = 0
+      p.life = .19 + Math.random() * .27
+      p.mesh.position.set(hit.x, hit.y, .12)
+      p.velocity.set((Math.random() - .5) * 5.2, .8 + Math.random() * 3.1, (Math.random() - .5) * 3.4)
+      p.mesh.material = tint
+      p.mesh.setEnabled(true)
+    }
+  }
+
+  draw(match: Combat, seconds: number) {
+    if (!this.fighters) return
+    this.time += seconds
+    const [first, second] = match.fighters
+    this.pose(this.fighters[0], first, match.frame)
+    this.pose(this.fighters[1], second, match.frame)
+    this.drawArrow(this.arrows[0], first)
+    this.drawArrow(this.arrows[1], second)
+    const targetX = (first.x + second.x) * .5
+    this.cameraX += (targetX - this.cameraX) * Math.min(1, seconds * 5)
+    const aspect = this.engine.getRenderWidth() / Math.max(1, this.engine.getRenderHeight())
+    const targetZ = Math.max(8.45, (Math.abs(first.x - second.x) + 3.45) / (.60 * Math.max(.55, aspect)))
+    this.camera.position.z += (targetZ - this.camera.position.z) * Math.min(1, seconds * 4)
+    this.shake *= Math.pow(.005, seconds)
+    this.camera.position.set(this.cameraX + Math.sin(this.time * 115) * this.shake, 2.9, this.camera.position.z)
+    this.camera.setTarget(new Vector3(this.cameraX, 1.65, 0))
+
+    for (const p of this.particles) {
+      if (!p.mesh.isEnabled()) continue
+      p.age += seconds
+      if (p.age >= p.life) {
+        p.mesh.setEnabled(false)
+        continue
+      }
+      p.velocity.y -= 7 * seconds
+      p.mesh.position.addInPlaceFromFloats(p.velocity.x * seconds, p.velocity.y * seconds, p.velocity.z * seconds)
+      p.mesh.scaling.setAll(1.45 * (1 - p.age / p.life))
+    }
+    for (const { lobes, ember, x, z } of this.flames) {
+      const t = this.time * 8 + x
+      for (let i = 0; i < lobes.length; i++) {
+        const mesh = lobes[i]
+        mesh.position.set(x + .11 * Math.sin(t + i * 2), 1.05 + i * .078, z + .06 * Math.cos(t + i))
+        mesh.scaling.set(.70, 1.08 + .56 * Math.sin(t + i), .72)
+        mesh.rotation.z = .24 * Math.sin(t + i * 2)
+      }
+      ember.scaling.x = 1 + .13 * Math.sin(t)
+    }
+    for (let i = 0; i < this.ash.length; i++) {
+      const t = this.time * (.35 + (i % 3) * .09) + i * 2.81
+      this.ash[i].position.set(Math.sin(i * 6.65 + t * .33) * 10, .15 + t % 4.4, -1.74 - i % 5)
+    }
+    this.scene.render()
+  }
+
+  private drawArrow(mesh: Mesh, fighter: Fighter) {
+    const move = fighter.move
+    if (fighter.id !== 'rama' || !move || (move.kind !== 'weapon' && move.kind !== 'special')) {
+      mesh.setEnabled(false)
+      return
+    }
+    const data = roster.rama.attacks[move.kind]
+    const travel = (move.frame - data.startup + 1) / (data.active + 3)
+    mesh.setEnabled(!move.contacted && travel > 0 && travel < 1)
+    mesh.position.set(fighter.x + fighter.dir * (.54 + travel * data.reach), move.kind === 'special' ? 1.03 : 1.49, .13)
+    mesh.scaling.set(move.kind === 'special' ? 2.7 : 1, move.kind === 'special' ? 1.7 : .65, 1)
+  }
+
+  private pose(model: Model, f: Fighter, frame: number) {
+    const idle = Math.sin(frame * .085)
+    const pace = Math.sin(frame * .235) * Math.abs(f.motion)
+    const pose: Pose = {
+      Hips: [0, 0, 0], Torso: [.035, -.12, 0], Head: [-.03, .14, 0],
+      ArmL: [-.45 + .35 * pace, -.15, -.25], ArmR: [-.59 - .35 * pace, .12, .24],
+      ElbowL: [-.82, .15, 0], ElbowR: [-.94, -.12, 0],
+      LegL: [pace * .69 - .06, .035, -.09], LegR: [-pace * .69 + .10, -.04, .08],
+      KneeL: [Math.max(0, -pace) * .55 + .12, 0, 0], KneeR: [Math.max(0, pace) * .55 + .12, 0, 0],
+    }
+    let drop = -.027 + idle * .013 + Math.abs(pace) * .035
+    let lean = 0
+    if (f.crouch || f.guard) {
+      limbs(pose, 'L', -1.12, -1.35)
+      limbs(pose, 'R', -1.05, -1.33)
+      pose.Head[0] = .14
+      if (f.crouch) {
+        drop = -.34
+        pose.Torso[0] = .38
+        pose.LegL[0] = -1.12
+        pose.LegR[0] = -.99
+        pose.KneeL[0] = 1.65
+        pose.KneeR[0] = 1.5
+      }
+    }
+    if (f.y > 0) {
+      pose.LegL[0] = -.57
+      pose.LegR[0] = .22
+      pose.KneeL[0] = 1
+      pose.KneeR[0] = .58
+    }
+    if (f.dodge) {
+      drop = -.19
+      lean = -.45 * f.dodgeDir * f.dir
+      pose.LegL[0] = -.42
+      pose.KneeL[0] = .98
+      pose.LegR[0] = -.47
+      pose.KneeR[0] = .94
+    }
+    if (f.move) {
+      const { kind, frame: elapsed } = f.move
+      const { startup, active, recovery } = roster[f.id].attacks[kind]
+      const charge = Math.min(1, elapsed / startup)
+      const extension = elapsed < startup ? Math.pow(charge, 4) : elapsed < startup + active ? 1 :
+        Math.max(0, 1 - (elapsed - startup - active) / recovery)
+      const windup = elapsed < startup ? Math.sin(charge * Math.PI) : 0
+      pose.Torso[1] = -.12 - windup * .57 + extension * .62
+      if (kind === 'kick' || kind === 'heavy') {
+        pose.LegR[0] = (kind === 'heavy' ? -1.17 : -1.66) * extension + .45 * windup
+        pose.LegR[2] = .44 * extension
+        pose.KneeR[0] = .22 + windup * 1.15
+        pose.Torso[0] = -.31 * extension
+        if (kind === 'heavy') drop = -.21 * extension
+      } else if (kind === 'punch') {
+        limbs(pose, 'R', -.65 - .89 * extension + .53 * windup, -.88 + .78 * extension)
+        pose.Torso[0] = .19 * extension
+      } else if (f.id === 'rama') {
+        limbs(pose, 'L', -1.35 - .23 * extension, -.45 + .36 * extension)
+        limbs(pose, 'R', -1.10 - .42 * extension, -1.82 * windup - .33)
+        pose.ArmR[2] = .63 * windup + .21
+        pose.Torso[1] = .38 - .71 * extension
+      } else {
+        limbs(pose, 'R', -.76 - .84 * extension - 1.58 * windup, -.76 + .59 * extension)
+        pose.ArmR[2] = .33 + .67 * windup - .80 * extension
+        pose.Torso[0] = .27 * extension
+      }
+    }
+    if (f.knockdown) {
+      const fall = Math.min(1, f.knockdown / 13)
+      drop = -.66 * fall
+      lean = -1.38 * fall
+      pose.ArmL[2] = -.77 * fall
+      pose.ArmR[2] = .71 * fall
+    } else if (f.stagger && !f.move) {
+      lean = -.28 * Math.min(1, f.stagger / 12)
+      pose.Head[0] = -.21
+    }
+    if (!f.hp && !f.knockdown) {
+      drop = -.66
+      lean = -1.38
+    }
+    pose.Hips[0] = lean
+    model.root.position.set(f.x, f.y, 0)
+    model.root.rotation.y = f.dir * Math.PI / 2 - f.dir * .34
+    model.joints.Hips.position.y = model.hipsHeight + drop
+    for (const name of joints) model.joints[name].rotation.set(...pose[name])
+  }
+}

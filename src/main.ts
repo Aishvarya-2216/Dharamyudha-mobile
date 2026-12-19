@@ -1,0 +1,431 @@
+import './style.css'
+import { Combat, HZ, type Mode, type Fighter } from './combat'
+import { Controls } from './controls'
+import { Opponent } from './opponent'
+import { FightAudio } from './audio'
+import { roster, type FighterId } from './roster'
+import { readSettings, saveSettings, type Quality } from './settings'
+import type { Renderer } from './render'
+import { completeChapter, hasNativeHaptics, native, onNativePause, readChapter, vibrateHit } from './platform'
+import { prepareOffline, startOfflineSupport } from './offline'
+
+function element<T extends HTMLElement = HTMLElement>(id: string) {
+  const result = document.getElementById(id)
+  if (!result) throw new Error(`Missing game element: ${id}`)
+  return result as T
+}
+
+const settings = readSettings()
+const audio = new FightAudio()
+const controls = new Controls(element('joystick'), element('actions'))
+const modal = element('modal')
+const header = element('site-header')
+const battle = element('battle')
+const canvas = element<HTMLCanvasElement>('arena')
+const start = element<HTMLButtonElement>('enter-arena')
+const views = { home: element('home'), select: element('select'), story: element('story'), battle }
+const dialogs = {
+  loading: element('loading-view'), pause: element('pause-view'), results: element('results-view'),
+  settings: element('settings-view'), guide: element('guide-view'),
+}
+type Screen = keyof typeof views
+type Dialog = 'loading' | 'pause' | 'results' | 'settings' | 'guide'
+let screen: Screen = 'home'
+let dialog: Dialog | null = null
+let dialogReturn: Dialog | null = null
+let previousFocus: HTMLElement | null = null
+let selection: FighterId = 'rama'
+let mode: Mode = 'fight'
+let renderer: Renderer | null = null
+let match: Combat | null = null
+let cpu = new Opponent()
+let comingIn = false
+let loadingRequest = 0
+let accumulator = 0
+let displayAt = 0
+let chapterComplete = false
+let interruptedWhileLoading = false
+
+function setScreen(next: Screen) {
+  screen = next
+  for (const key of Object.keys(views) as Screen[]) views[key].hidden = key !== screen
+  header.hidden = next === 'battle'
+  if (next === 'select') updateSelect()
+  if (next === 'story') updateStory()
+  if (next !== 'battle') disposeFight()
+}
+
+function showDialog(next: Dialog | null) {
+  if (!dialog && next) previousFocus = document.activeElement as HTMLElement | null
+  dialog = next
+  controls.enable(!next && screen === 'battle')
+  if (screen === 'battle' && next) {
+    renderer?.stop()
+    if (next !== 'loading') audio.suspend()
+  } else if (screen === 'battle' && renderer && match) {
+    renderer.play(tick)
+  }
+  modal.hidden = next === null
+  element('hud').inert = Boolean(next)
+  for (const panel of [...Object.values(views), header]) panel.inert = Boolean(next)
+  for (const name of Object.keys(dialogs) as Dialog[]) dialogs[name].hidden = name !== next
+  if (next) {
+    modal.setAttribute('aria-label', dialogs[next].querySelector('h2')?.textContent ?? 'Game menu')
+    dialogs[next].querySelector<HTMLElement>('button, select, input')?.focus()
+  } else if (previousFocus?.isConnected && !previousFocus.closest('[hidden]')) {
+    previousFocus.focus()
+  }
+}
+
+function navigate(next: string) {
+  if (next === 'home' || next === 'select' || next === 'story') {
+    setScreen(next)
+    showDialog(null)
+  } else if (next === 'settings' || next === 'guide') {
+    dialogReturn = dialog
+    showDialog(next)
+  }
+}
+
+function updateSelect() {
+  const fighter = roster[selection]
+  element('select-mode').textContent = mode === 'fight' ? 'FIGHT VS. CPU' : 'PRACTICE'
+  element('fighter-description').textContent = fighter.description
+  element('fighter-gear').textContent = `${fighter.weapon} · ${fighter.power}`
+  for (const card of document.querySelectorAll<HTMLButtonElement>('[data-fighter]')) {
+    card.setAttribute('aria-pressed', String(card.dataset.fighter === selection))
+  }
+}
+
+function updateStory() {
+  element('story-progress').textContent = chapterComplete ? 'Chapter complete' : ''
+  const button = element('start-story')
+  button.firstChild!.textContent = chapterComplete ? 'Replay chapter ' : 'Begin chapter '
+}
+
+function disposeFight() {
+  loadingRequest++
+  audio.suspend()
+  renderer?.dispose()
+  renderer = null
+  match = null
+}
+
+function prepareHud() {
+  const current = match!
+  element('player-name').textContent = roster[current.fighters[0].id].name
+  element('enemy-name').textContent = roster[current.fighters[1].id].name
+  element('enemy-role').textContent = mode === 'practice' ? 'DUMMY' : 'CPU'
+  element('practice-tools').hidden = mode !== 'practice'
+  element('touch-ui').hidden = false
+  element('hud').hidden = false
+  element('combo').textContent = ''
+  element('announcement').textContent = ''
+  const guard = element('dummy-guard')
+  guard.setAttribute('aria-pressed', String(current.practiceGuard))
+  guard.textContent = current.practiceGuard ? 'Dummy guard on' : 'Dummy guard off'
+  updateHud(current)
+}
+
+const numbers = new Map<HTMLElement, string>()
+function copy(el: HTMLElement, value: string) {
+  if (numbers.get(el) === value && el.textContent === value) return
+  numbers.set(el, value)
+  el.textContent = value
+}
+
+function drawSide(side: 'player' | 'enemy', fighter: Fighter, wins: number) {
+  for (const kind of ['health', 'energy'] as const) {
+    const value = Math.round(kind === 'health' ? fighter.hp : fighter.energy)
+    const bar = element(`${side}-${kind}`)
+    if (bar.getAttribute('aria-valuenow') !== String(value)) {
+      bar.setAttribute('aria-valuenow', String(value))
+      bar.style.setProperty('--level', String(value / 100))
+    }
+  }
+  const pips = element(`${side}-wins`)
+  pips.setAttribute('aria-label', `${side === 'player' ? 'Player' : 'Opponent'} round wins: ${wins}`)
+  Array.from(pips.children).forEach((pip, index) => pip.classList.toggle('won', index < wins))
+}
+
+function updateHud(current: Combat) {
+  drawSide('player', current.fighters[0], current.wins[0])
+  drawSide('enemy', current.fighters[1], current.wins[1])
+  element('special').dataset.ready = String(current.fighters[0].energy >= 45)
+  copy(element('round-label'), mode === 'practice' ? 'PRACTICE' : current.clock ? `ROUND ${current.round}` : 'SUDDEN DEATH')
+  copy(element('clock'), mode === 'practice' ? '∞' : String(Math.ceil(current.clock / HZ)).padStart(2, '0'))
+  let sign = ''
+  if (current.phase === 'ready') sign = current.phaseFrames > 37 ? `Round ${current.round}` : 'Fight'
+  if (current.phase === 'round-over') {
+    sign = current.roundWinner === null ? 'Double K.O.' : current.clock === 0 ? 'Time' : 'K.O.'
+  }
+  copy(element('announcement'), sign)
+  const player = current.fighters[0]
+  copy(element('combo'), player.combo >= 2 ? `${player.combo} hit combo` : '')
+  const output = element('fps')
+  output.hidden = !settings.fps
+  if (settings.fps && renderer) copy(output, `${Math.round(renderer.fps)} FPS`)
+}
+
+function results(current: Combat) {
+  const won = current.wins[0] > current.wins[1]
+  element('result-title').textContent = won ? 'Victory' : 'Defeat'
+  element('result-score').textContent = `${current.wins[0]} — ${current.wins[1]} · COURT OF LANKA`
+  const detail = element('result-detail')
+  detail.textContent = `${roster[current.fighters[won ? 0 : 1].id].name} wins the match.`
+  const other = element('result-other')
+  other.dataset.nav = mode === 'story' ? 'story' : 'select'
+  other.textContent = mode === 'story' ? 'Return to story' : 'Change fighter'
+  if (mode === 'story' && won) {
+    chapterComplete = true
+    detail.textContent = 'Rama wins the duel. Chapter complete.'
+    void completeChapter().then(saved => {
+      if (!saved && match === current && dialog === 'results') {
+        detail.textContent = 'Chapter complete. Progress could not be saved on this device.'
+      }
+    })
+  }
+  showDialog('results')
+}
+
+function tick(seconds: number) {
+  if (!renderer || !match || dialog) return
+  const current = match
+  accumulator += seconds
+  const step = 1 / HZ
+  while (accumulator >= step) {
+    current.step(controls.read(), cpu.input(current))
+    for (const hit of current.events) {
+      renderer.impact(hit)
+      audio.hit(hit, settings.sound)
+      vibrateHit(hit, settings.haptics)
+    }
+    accumulator -= step
+    if (current.phase === 'finished') {
+      updateHud(current)
+      renderer.draw(current, seconds)
+      results(current)
+      return
+    }
+  }
+  if (current.frame >= displayAt) {
+    updateHud(current)
+    displayAt = current.frame + 3
+  }
+  renderer.draw(current, seconds)
+}
+
+function resetFight() {
+  const guard = match?.practiceGuard ?? false
+  match = new Combat(selection, mode)
+  match.practiceGuard = guard
+  cpu = new Opponent()
+  accumulator = 0
+  displayAt = 0
+  prepareHud()
+}
+
+async function enter() {
+  if (comingIn) return
+  comingIn = true
+  interruptedWhileLoading = false
+  start.disabled = true
+  const request = ++loadingRequest
+  let loading: Renderer | null = null
+  audio.unlock(settings.sound)
+  setScreen('battle')
+  element('hud').hidden = true
+  element('touch-ui').hidden = true
+  element('practice-tools').hidden = true
+  element('pause-button').hidden = true
+  element('fps').hidden = true
+  element('loading-title').textContent = 'Preparing the arena'
+  element('loading-detail').textContent = 'Loading the arena and both fighters…'
+  showDialog('loading')
+  const next = new Combat(selection, mode)
+  try {
+    const { Renderer: GameRenderer } = await import('./render')
+    if (request !== loadingRequest) return
+    loading = new GameRenderer(canvas)
+    await loading.load(next, settings)
+    if (request !== loadingRequest) return
+    renderer = loading
+    loading = null
+    resetFight()
+    element('pause-button').hidden = false
+    if (interruptedWhileLoading || document.hidden) {
+      renderer.draw(match!, 0)
+      showDialog('pause')
+    } else {
+      showDialog(null)
+      element('pause-button').focus()
+    }
+  } catch (error) {
+    if (request !== loadingRequest) return
+    console.error('Arena loading failed', error)
+    element('loading-title').textContent = 'Could not load the arena'
+    element('loading-detail').textContent = 'Check your connection and WebGL 2 support, then try entering the arena again.'
+  } finally {
+    loading?.dispose()
+    comingIn = false
+    start.disabled = false
+  }
+}
+
+function pause() {
+  if (screen !== 'battle' || !match || dialog) return
+  showDialog('pause')
+}
+
+function resume() {
+  if (dialog === 'pause') {
+    audio.unlock(settings.sound)
+    showDialog(null)
+    element('pause-button').focus()
+  }
+}
+
+function closeSecondary() {
+  if (dialog === 'settings' || dialog === 'guide') showDialog(dialogReturn)
+}
+
+for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-nav]')) {
+  btn.addEventListener('click', () => navigate(btn.dataset.nav!))
+}
+for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-close]')) btn.addEventListener('click', closeSecondary)
+for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-mode]')) {
+  btn.addEventListener('click', () => {
+    mode = btn.dataset.mode as Mode
+    setScreen('select')
+    document.querySelector<HTMLButtonElement>(`[data-fighter="${selection}"]`)?.focus()
+  })
+}
+for (const btn of document.querySelectorAll<HTMLButtonElement>('[data-fighter]')) {
+  btn.addEventListener('click', () => {
+    selection = btn.dataset.fighter as FighterId
+    updateSelect()
+  })
+}
+start.addEventListener('click', () => void enter())
+element('start-story').addEventListener('click', () => {
+  mode = 'story'
+  selection = 'rama'
+  void enter()
+})
+function leaveLoading() {
+  navigate(mode === 'story' ? 'story' : 'select')
+}
+element('loading-back').textContent = 'Back'
+element('loading-back').addEventListener('click', leaveLoading)
+element('pause-button').addEventListener('click', pause)
+element('resume').addEventListener('click', resume)
+element('rematch').addEventListener('click', () => {
+  audio.unlock(settings.sound)
+  resetFight()
+  showDialog(null)
+  element('pause-button').focus()
+})
+element('reset-practice').addEventListener('click', resetFight)
+element('dummy-guard').addEventListener('click', () => {
+  if (!match) return
+  match.practiceGuard = !match.practiceGuard
+  prepareHud()
+})
+function interrupted() {
+  if (comingIn) interruptedWhileLoading = true
+  audio.suspend()
+  pause()
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) interrupted() })
+void onNativePause(interrupted).catch(console.warn)
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') {
+    if (dialog === 'settings' || dialog === 'guide') closeSecondary()
+    else if (dialog === 'pause') resume()
+    else if (dialog === 'loading') leaveLoading()
+    else if (screen === 'select' || screen === 'story') navigate('home')
+    else pause()
+  }
+  if (event.key === 'Tab' && dialog) {
+    const items = [...dialogs[dialog].querySelectorAll<HTMLElement>('button, input, select, [tabindex="0"]')]
+    const first = items[0]
+    const last = items.at(-1)
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault()
+      last?.focus()
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault()
+      first?.focus()
+    }
+  }
+})
+
+const quality = element<HTMLSelectElement>('quality')
+const resolution = element<HTMLInputElement>('resolution')
+const sound = element<HTMLInputElement>('sound')
+const fps = element<HTMLInputElement>('show-fps')
+quality.value = settings.quality
+resolution.value = String(Math.round(settings.resolution * 100))
+sound.checked = settings.sound
+fps.checked = settings.fps
+element('resolution-value').textContent = resolution.value + '%'
+quality.addEventListener('change', () => {
+  settings.quality = quality.value as Quality
+  renderer?.configure(settings)
+  saveSettings(settings)
+})
+resolution.addEventListener('input', () => {
+  settings.resolution = Number(resolution.value) / 100
+  element('resolution-value').textContent = resolution.value + '%'
+})
+resolution.addEventListener('change', () => {
+  renderer?.configure(settings)
+  saveSettings(settings)
+})
+sound.addEventListener('change', () => {
+  settings.sound = sound.checked
+  if (!settings.sound) audio.suspend()
+  saveSettings(settings)
+})
+fps.addEventListener('change', () => {
+  settings.fps = fps.checked
+  saveSettings(settings)
+})
+
+const haptics = element<HTMLInputElement>('haptics')
+element('haptics-setting').hidden = !hasNativeHaptics
+haptics.checked = settings.haptics
+haptics.addEventListener('change', () => {
+  settings.haptics = haptics.checked
+  saveSettings(settings)
+})
+
+void readChapter().then(complete => {
+  chapterComplete ||= complete
+  updateStory()
+})
+
+const offline = element<HTMLButtonElement>('story-offline')
+const offlineStatus = element('offline-status')
+if (native) {
+  offlineStatus.hidden = false
+  offlineStatus.textContent = 'Available offline.'
+} else if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    void startOfflineSupport().then(() => { offline.hidden = false }).catch(console.warn)
+  })
+}
+offline.addEventListener('click', async () => {
+  offline.disabled = true
+  offlineStatus.hidden = false
+  offlineStatus.textContent = 'Saving the game for offline play…'
+  try {
+    await prepareOffline()
+    offlineStatus.textContent = 'Ready for offline play.'
+    offline.hidden = true
+  } catch {
+    offlineStatus.textContent = 'Offline download could not finish. Check your connection and try again.'
+  } finally {
+    offline.disabled = false
+  }
+})

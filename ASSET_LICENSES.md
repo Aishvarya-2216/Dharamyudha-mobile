@@ -1,0 +1,15 @@
+# Asset sources and licenses
+
+| Asset | Source and usage |
+| --- | --- |
+| Rama review body, morphs and game-engine rig | [MPFB v2.0.18](https://github.com/makehumancommunity/mpfb2/tree/v2.0.18), CC0 [asset license](https://github.com/makehumancommunity/mpfb2/blob/v2.0.18/LICENSE.ASSETS.md). The add-on code is used to generate the model and is outside the distributed application. |
+| Rama review eye geometry and iris texture | [MakeHuman v1.3.0](https://github.com/makehumancommunity/makehuman/tree/v1.3.0/makehuman/data/eyes). Upstream files declare CC0. |
+| Rama skin color map | [MakeHuman System Assets](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html), CC0. Adapted from `young_lightskinned_male_diffuse.png`. |
+| Rama review costume, ornaments, bow, texture microdetail and animation | Created for Dharmayudha with the source scripts under `tools/`. The benchmark clips are manually constructed pose curves. |
+| Earlier combat prototype GLBs and basalt | Original development assets preserved under `prototype-assets/`. |
+| Rama look-development concept and earlier combat prototype key art | Original concept illustration generated for Dharmayudha using OpenAI ImageGen. |
+| App icons and launch assets | Original bow-and-diamond design for Dharmayudha. |
+| Combat sound | Generated with the Web Audio API. |
+| Cinzel | Google Fonts, SIL Open Font License 1.1. See [Cinzel-OFL.txt](src/assets/Cinzel-OFL.txt). |
+
+[TRELLIS source and hardware notes](https://github.com/microsoft/TRELLIS) · [Hunyuan3D license](https://github.com/Tencent-Hunyuan/Hunyuan3D-2/blob/main/LICENSE) · [Adobe Mixamo FAQ](https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html) · [Poly Haven license](https://polyhaven.com/license)
