@@ -202,7 +202,7 @@ async function showRama() {
     side: [0, 1.52, 3.96, 0, .95, 0],
     rear: [-Math.PI / 2, 1.52, 3.96, 0, .95, 0],
     face: [1.54, 1.54, supplied ? .72 : .79, 0, 1.64, .06],
-    weapon: supplied ? [1.28, 1.56, 3.83, -.32, 1.09, .12] : [1.28, 1.56, 2.83, .35, 1.04, .12],
+    weapon: supplied ? [1.28, 1.56, 4.95, -.32, 1.16, .12] : [1.28, 1.56, 2.83, .35, 1.04, .12],
   }
   let currentClip = 'Neutral'
   for (const button of views) button.addEventListener('click', () => {
