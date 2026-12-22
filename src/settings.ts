@@ -1,6 +1,7 @@
 export type Quality = 'low' | 'medium' | 'high' | 'ultra'
+export type QualityPreference = Quality | 'auto'
 export interface Settings {
-  quality: Quality
+  quality: QualityPreference
   resolution: number
   sound: boolean
   fps: boolean
@@ -8,19 +9,19 @@ export interface Settings {
 }
 const defaults: Settings = { quality: 'medium', resolution: .8, sound: true, fps: false, haptics: true }
 
-export function readSettings(): Settings {
+export function readSettings(defaultQuality: QualityPreference = defaults.quality): Settings {
   try {
     const saved = JSON.parse(localStorage.getItem('dharmayudha.settings') ?? '{}') as Partial<Settings> | null
-    if (!saved) return { ...defaults }
+    if (!saved) return { ...defaults, quality: defaultQuality }
     return {
-      quality: saved.quality === 'low' || saved.quality === 'high' || saved.quality === 'ultra' ? saved.quality : 'medium',
+      quality: saved.quality === 'low' || saved.quality === 'medium' || saved.quality === 'high' || saved.quality === 'ultra' || saved.quality === 'auto' ? saved.quality : defaultQuality,
       resolution: typeof saved.resolution === 'number' ? Math.max(.55, Math.min(1, saved.resolution)) : defaults.resolution,
       sound: typeof saved.sound === 'boolean' ? saved.sound : defaults.sound,
       fps: typeof saved.fps === 'boolean' ? saved.fps : defaults.fps,
       haptics: typeof saved.haptics === 'boolean' ? saved.haptics : defaults.haptics,
     }
   } catch {
-    return { ...defaults }
+    return { ...defaults, quality: defaultQuality }
   }
 }
 

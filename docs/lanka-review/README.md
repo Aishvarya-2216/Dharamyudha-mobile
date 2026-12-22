@@ -44,6 +44,12 @@ The browser test used an 874 × 402 landscape viewport with touch emulation and 
 
 TypeScript, all 15 automated tests, the production build, and Capacitor iOS asset sync passed. The packed source reopened in Blender 4.3.2 with one armature and nine packed images. Physical iPhone visibility, sustained 60 FPS, GPU memory, and thermal behavior remain unverified. Native compilation and Safari device testing remain pending. KTX2 transcoding, validated character LODs, standalone equipment exports and competitive benchmarks are also pending.
 
+## iPhone 17 preview update
+
+The original preview was reported to lag while steering and stop during play on an iPhone 17. The combat preview now defaults to Auto when no preset has been saved. Auto starts with lighter effects and adjusts the 3D render resolution according to frame pacing. The four manual presets remain available and also lower resolution under sustained load. Touch controls and HUD retain their native page resolution. The joystick caches its touch bounds and updates the thumb with a transform. WebGL interruptions pause input, hold the match for recovery, and provide a reload option while graphics are unavailable.
+
+The Chromium regression used the same landscape viewport with 3× pixel density. It verified simultaneous steering and Punch, touch cancellation, a landed Kick, and a forced WebGL loss followed by Resume and another successful Brahmastra. Auto reduced the canvas scale to 0.44 in software WebGL. These are behavior and fallback checks. The physical iPhone 17 retest remains pending. [Hotfix browser results](ios17-hotfix-browser-results.json)
+
 ## Reproduce
 
 ```sh

@@ -10,11 +10,17 @@ export class Controls {
   private pointers = new Map<number, string>()
   private pending: Button[] = []
   private steering: number | null = null
+  private bounds: DOMRect | null = null
+  private readonly thumb: HTMLElement | null
   private x = 0
   private y = 0
   private active = false
 
   constructor(private readonly stick: HTMLElement, actionArea: HTMLElement, private readonly rules: CombatRules = 'prototype') {
+    this.thumb = stick.querySelector('.stick-thumb')
+    const resize = new ResizeObserver(() => { this.bounds = null })
+    resize.observe(stick)
+    window.addEventListener('resize', () => { this.bounds = null })
     window.addEventListener('keydown', event => {
       if (!this.active) return
       const action = actionKeys[event.code]
@@ -27,7 +33,9 @@ export class Controls {
     window.addEventListener('keyup', event => this.keys.delete(event.code))
     window.addEventListener('blur', () => this.clear())
     stick.addEventListener('pointerdown', event => {
-      if (!this.active || this.steering !== null) return
+      if (!this.active || this.steering !== null || event.button !== 0) return
+      event.preventDefault()
+      this.bounds = stick.getBoundingClientRect()
       this.steering = event.pointerId
       stick.setPointerCapture(event.pointerId)
       this.steer(event)
@@ -90,13 +98,14 @@ export class Controls {
     this.pending = []
     this.pointers.clear()
     this.steering = null
+    this.bounds = null
     this.drawStick(0, 0)
     document.querySelectorAll('.pressed').forEach(element => element.classList.remove('pressed'))
   }
 
   private steer(event: PointerEvent) {
     if (event.pointerId !== this.steering) return
-    const bounds = this.stick.getBoundingClientRect()
+    const bounds = this.bounds ??= this.stick.getBoundingClientRect()
     const dx = (event.clientX - bounds.x - bounds.width / 2) / (bounds.width * .36)
     const dy = (event.clientY - bounds.y - bounds.height / 2) / (bounds.height * .36)
     const divisor = Math.max(1, Math.hypot(dx, dy))
@@ -106,7 +115,6 @@ export class Controls {
   private drawStick(x: number, y: number) {
     this.x = Math.abs(x) > .18 ? x : 0
     this.y = y
-    this.stick.style.setProperty('--joy-x', x.toFixed(3))
-    this.stick.style.setProperty('--joy-y', y.toFixed(3))
+    if (this.thumb) this.thumb.style.transform = `translate3d(${(x * 73).toFixed(2)}%, ${(y * 73).toFixed(2)}%, 0)`
   }
 }

@@ -9,7 +9,7 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH ?? '/usr/bin/chromium',
   args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 })
-const context = await browser.newContext({ viewport: { width: 874, height: 402 }, isMobile: true, hasTouch: true })
+const context = await browser.newContext({ viewport: { width: 874, height: 402 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true })
 const page = await context.newPage()
 const issues = []
 page.on('pageerror', error => issues.push(error.message))
@@ -19,7 +19,7 @@ page.on('response', response => {
   }
 })
 await page.addInitScript(() => localStorage.setItem('dharmayudha.settings', JSON.stringify({
-  quality: 'low', resolution: .8, fps: true, sound: false,
+  resolution: .8, fps: true, sound: false,
 })))
 const results = { viewport: [874, 402], device: 'Linux Chromium, SwiftShader software WebGL 2', presets: [] }
 const hud = page.locator('#hud')
@@ -28,6 +28,11 @@ const actions = page.locator('#actions button')
 const pause = page.locator('#pause-button')
 const fps = page.locator('#fps')
 const median = values => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)]
+const damage = async (threshold) => {
+  await page.waitForFunction(value => window.minimumTargetHealth <= value, threshold, { timeout: 45000 })
+  return page.evaluate(() => window.minimumTargetHealth)
+}
+const resetDamage = () => page.evaluate(() => { window.minimumTargetHealth = 100 })
 try {
   await page.goto(new URL('/prototype.html?rules=lanka', origin).href)
   await page.getByRole('button', { name: 'Practice', exact: true }).tap()
@@ -36,17 +41,24 @@ try {
   await hud.waitFor({ state: 'visible', timeout: 90000 })
   await page.waitForFunction(() => parseInt(document.querySelector('#fps').textContent, 10) > 0, null, { timeout: 60000 })
   results.firstFrameHudMs = Date.now() - started
+  assert.equal(await page.locator('#quality').inputValue(), 'auto')
+  await page.waitForFunction(() => Number(document.querySelector('#fps').dataset.renderScale) <= .70)
+  results.autoRenderScale = Number(await fps.getAttribute('data-render-scale'))
   assert.deepEqual(await actions.evaluateAll(buttons => buttons.map(button => button.dataset.action).sort()),
     ['kick', 'punch', 'special'])
   assert.equal(await page.locator('#player-name').textContent(), 'Rama')
   assert.equal(await page.locator('#enemy-name').textContent(), 'Training target')
-  await page.screenshot({ path: join(output, 'court.png') })
+  await hp.evaluate(element => {
+    window.minimumTargetHealth = 100
+    new MutationObserver(() => {
+      window.minimumTargetHealth = Math.min(window.minimumTargetHealth, Number(element.getAttribute('aria-valuenow')))
+    }).observe(element, { attributeFilter: ['aria-valuenow'] })
+  })
+  await page.screenshot({ path: join(output, 'court.png'), scale: 'css' })
   await page.locator('[data-action="special"]').tap()
   await page.getByText('Brahmastra', { exact: true }).waitFor({ timeout: 30000 })
-  await page.screenshot({ path: join(output, 'brahmastra.png') })
-  await page.waitForFunction(() => +document.querySelector('#enemy-health').getAttribute('aria-valuenow') <= 80,
-    null, { timeout: 45000 })
-  results.ultimateHit = Number(await hp.getAttribute('aria-valuenow'))
+  await page.screenshot({ path: join(output, 'brahmastra.png'), scale: 'css' })
+  results.ultimateHit = await damage(80)
 
   await pause.tap()
   await page.locator('#pause-view').waitFor({ state: 'visible' })
@@ -56,16 +68,51 @@ try {
   const joystick = await page.locator('#joystick').boundingBox()
   assert.ok(joystick)
   const cdp = await context.newCDPSession(page)
+  const center = { id: 1, x: joystick.x + joystick.width * .5, y: joystick.y + joystick.height * .5 }
+  const right = { ...center, x: joystick.x + joystick.width * .82 }
   await cdp.send('Input.dispatchTouchEvent', {
-    type: 'touchStart',
-    touchPoints: [{ id: 1, x: joystick.x + joystick.width * .82, y: joystick.y + joystick.height * .5 }],
+    type: 'touchStart', touchPoints: [center],
   })
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [right] })
+  const thumb = page.locator('#joystick .stick-thumb')
+  assert.match(await thumb.evaluate(element => element.style.transform), /translate3d\([1-9]/)
+  await page.waitForTimeout(2000)
+  const punch = await page.locator('[data-action="punch"]').boundingBox()
+  assert.ok(punch)
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [right,
+    { id: 2, x: punch.x + punch.width / 2, y: punch.y + punch.height / 2 }] })
+  assert.ok(await page.locator('[data-action="punch"].pressed').isVisible(), 'Punch works while the joystick remains held')
+  assert.match(await thumb.evaluate(element => element.style.transform), /translate3d\([1-9]/)
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] })
+  assert.match(await thumb.evaluate(element => element.style.transform), /translate3d\(0%/)
+  assert.equal(await page.locator('#actions .pressed').count(), 0)
+  results.multitouchCancellation = true
+  await page.locator('#reset-practice').tap()
+  await resetDamage()
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [right] })
   await page.waitForTimeout(2000)
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   await page.locator('[data-action="kick"]').tap()
-  await page.waitForFunction(() => +document.querySelector('#enemy-health').getAttribute('aria-valuenow') < 100,
-    null, { timeout: 35000 })
-  results.touchKick = Number(await hp.getAttribute('aria-valuenow'))
+  results.touchKick = await damage(90)
+
+  await page.evaluate(() => {
+    window.testGraphics = document.querySelector('#arena').getContext('webgl2').getExtension('WEBGL_lose_context')
+    if (!window.testGraphics) throw new Error('WebGL context loss extension unavailable')
+    window.testGraphics.loseContext()
+  })
+  await page.locator('#reload-arena').waitFor({ state: 'visible' })
+  assert.ok(await page.locator('#resume').isDisabled())
+  const pausedHealth = await hp.getAttribute('aria-valuenow')
+  await page.evaluate(() => window.testGraphics.restoreContext())
+  await page.waitForFunction(() => !document.querySelector('#resume').disabled, null, { timeout: 30000 })
+  assert.equal(await hp.getAttribute('aria-valuenow'), pausedHealth)
+  await page.locator('#resume').tap()
+  await page.locator('#pause-view').waitFor({ state: 'hidden' })
+  await page.locator('#reset-practice').tap()
+  await resetDamage()
+  await page.locator('[data-action="special"]').tap()
+  await damage(80)
+  results.graphicsRecovery = true
   await page.setViewportSize({ width: 402, height: 874 })
   await page.getByText('Rotate to landscape for more room.').waitFor({ state: 'visible' })
   await page.setViewportSize({ width: 874, height: 402 })
@@ -86,16 +133,16 @@ try {
       })
     }
     results.presets.push({ quality, medianFps: median(samples.map(sample => sample.fps)), drawCalls: median(samples.map(sample => sample.draws)) })
-    if (quality === 'ultra') await page.screenshot({ path: join(output, 'court-ultra.png') })
+    if (quality === 'ultra') await page.screenshot({ path: join(output, 'court-ultra.png'), scale: 'css' })
     await pause.tap()
     await page.locator('#pause-view').getByRole('button', { name: 'Settings' }).tap()
   }
   assert.deepEqual(issues, [])
   results.passed = true
 } catch (error) {
-  results.error = error.message
+  results.error = error.stack ?? error.message
   results.issues = issues
-  await page.screenshot({ path: join(output, 'failure.png'), timeout: 10000 }).catch(() => {})
+  await page.screenshot({ path: join(output, 'failure.png'), scale: 'css', timeout: 10000 }).catch(() => {})
   process.exitCode = 1
 } finally {
   console.log(JSON.stringify(results, null, 2))

@@ -4,7 +4,7 @@ import { Controls } from './controls'
 import { Opponent } from './opponent'
 import { FightAudio } from './audio'
 import { roster, type FighterId } from './roster'
-import { readSettings, saveSettings, type Quality } from './settings'
+import { readSettings, saveSettings, type QualityPreference } from './settings'
 import type { Renderer } from './render'
 import { completeChapter, hasNativeHaptics, native, onNativePause, readChapter, vibrateHit } from './platform'
 import { prepareOffline, startOfflineSupport } from './offline'
@@ -15,9 +15,9 @@ function element<T extends HTMLElement = HTMLElement>(id: string) {
   return result as T
 }
 
-const settings = readSettings()
 const audio = new FightAudio()
 const lankaRules = import.meta.env.PROD || new URLSearchParams(location.search).get('rules') === 'lanka'
+const settings = readSettings(lankaRules ? 'auto' : 'medium')
 const rules = lankaRules ? 'lanka' : 'prototype'
 const controls = new Controls(element('joystick'), element('actions'), rules)
 
@@ -46,6 +46,9 @@ const header = element('site-header')
 const battle = element('battle')
 const canvas = element<HTMLCanvasElement>('arena')
 const start = element<HTMLButtonElement>('enter-arena')
+const resumeButton = element<HTMLButtonElement>('resume')
+const reloadArena = element<HTMLButtonElement>('reload-arena')
+const graphicsStatus = element('graphics-status')
 const views = { home: element('home'), select: element('select'), story: element('story'), battle }
 const dialogs = {
   loading: element('loading-view'), pause: element('pause-view'), results: element('results-view'),
@@ -68,6 +71,7 @@ let accumulator = 0
 let displayAt = 0
 let chapterComplete = false
 let interruptedWhileLoading = false
+let graphicsLost = false
 
 function setScreen(next: Screen) {
   screen = next
@@ -83,6 +87,7 @@ function showDialog(next: Dialog | null) {
   dialog = next
   controls.enable(!next && screen === 'battle')
   if (screen === 'battle' && next) {
+    accumulator = 0
     renderer?.stop()
     if (next !== 'loading') audio.suspend()
   } else if (screen === 'battle' && renderer && match) {
@@ -94,7 +99,7 @@ function showDialog(next: Dialog | null) {
   for (const name of Object.keys(dialogs) as Dialog[]) dialogs[name].hidden = name !== next
   if (next) {
     modal.setAttribute('aria-label', dialogs[next].querySelector('h2')?.textContent ?? 'Game menu')
-    dialogs[next].querySelector<HTMLElement>('button, select, input')?.focus()
+    dialogs[next].querySelector<HTMLElement>('button:not([disabled]):not([hidden]), select, input')?.focus()
   } else if (previousFocus?.isConnected && !previousFocus.closest('[hidden]')) {
     previousFocus.focus()
   }
@@ -132,6 +137,7 @@ function disposeFight() {
   renderer?.dispose()
   renderer = null
   match = null
+  updateGraphicsStatus(false)
 }
 
 function prepareHud() {
@@ -197,6 +203,7 @@ function updateHud(current: Combat) {
     copy(output, `${Math.round(renderer.fps)} FPS`)
     output.dataset.drawCalls = String(renderer.drawCalls)
     output.dataset.rawFps = renderer.fps.toFixed(2)
+    output.dataset.renderScale = renderer.resolutionScale.toFixed(2)
   }
 }
 
@@ -258,10 +265,11 @@ function resetFight() {
   prepareHud()
 }
 
-async function enter() {
+async function enter(recovering = false) {
   if (comingIn) return
   comingIn = true
   interruptedWhileLoading = false
+  updateGraphicsStatus(false)
   start.disabled = true
   const request = ++loadingRequest
   let loading: Renderer | null = null
@@ -273,21 +281,24 @@ async function enter() {
   element('pause-button').hidden = true
   element('fps').hidden = true
   element('loading-title').textContent = 'Preparing the arena'
-  element('loading-detail').textContent = 'Loading the arena and both fighters…'
+  element('loading-detail').textContent = lankaRules ? 'Loading Rama and the arena…' : 'Loading the arena and both fighters…'
   showDialog('loading')
   const next = new Combat(selection, mode, rules)
   try {
     const { Renderer: GameRenderer } = await import('./render')
     if (request !== loadingRequest) return
     loading = new GameRenderer(canvas, lankaRules)
-    await loading.load(next, settings)
+    loading.onGraphicsRestored(() => {
+      if (request === loadingRequest) updateGraphicsStatus(false)
+    })
+    await loading.load(next, recovering ? { ...settings, quality: 'auto' } : settings)
     if (request !== loadingRequest) return
     renderer = loading
     loading = null
     resetFight()
     element('pause-button').hidden = false
-    if (interruptedWhileLoading || document.hidden) {
-      renderer.draw(match!, 0)
+    if (interruptedWhileLoading || document.hidden || graphicsLost) {
+      if (!graphicsLost) renderer.draw(match!, 0)
       showDialog('pause')
     } else {
       showDialog(null)
@@ -305,7 +316,26 @@ async function enter() {
   }
 }
 
-canvas.addEventListener('webglcontextlost', () => pause())
+function updateGraphicsStatus(lost: boolean) {
+  const recovered = graphicsLost && !lost
+  graphicsLost = lost
+  resumeButton.disabled = lost
+  reloadArena.hidden = !lost
+  graphicsStatus.hidden = !lost && !(recovered && dialog === 'pause')
+  graphicsStatus.textContent = lost ? 'Graphics were interrupted. Wait for recovery or reload the arena.' : 'Graphics recovered. You can resume practice.'
+}
+
+canvas.addEventListener('webglcontextlost', event => {
+  if (screen !== 'battle') return
+  event.preventDefault()
+  updateGraphicsStatus(true)
+  interrupted()
+})
+reloadArena.addEventListener('click', () => {
+  if (!graphicsLost || comingIn) return
+  disposeFight()
+  void enter(true)
+})
 
 function pause() {
   if (screen !== 'battle' || !match || dialog) return
@@ -313,9 +343,10 @@ function pause() {
 }
 
 function resume() {
-  if (dialog === 'pause') {
+  if (dialog === 'pause' && !graphicsLost && !document.hidden) {
     audio.unlock(settings.sound)
     showDialog(null)
+    graphicsStatus.hidden = true
     element('pause-button').focus()
   }
 }
@@ -405,7 +436,7 @@ sound.checked = settings.sound
 fps.checked = settings.fps
 element('resolution-value').textContent = resolution.value + '%'
 quality.addEventListener('change', () => {
-  settings.quality = quality.value as Quality
+  settings.quality = quality.value as QualityPreference
   renderer?.configure(settings)
   saveSettings(settings)
 })

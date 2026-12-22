@@ -102,9 +102,14 @@ export class Renderer {
   private particleCount = 8
   private cameraX = 0
   private readonly observer: ResizeObserver
+  private renderScale = 1
+  private scaleLimit = 1
+  private measuredTime = 0
+  private measuredFrames = 0
+  private stableSamples = 0
 
   constructor(canvas: HTMLCanvasElement, lanka = false) {
-    this.engine = new Engine(canvas, true, { stencil: false, preserveDrawingBuffer: false, doNotHandleContextLost: false })
+    this.engine = new Engine(canvas, !lanka, { stencil: false, preserveDrawingBuffer: false, doNotHandleContextLost: false })
     if (this.engine.webGLVersion < 2) {
       this.engine.dispose()
       throw new Error('This build requires WebGL 2.')
@@ -293,13 +298,15 @@ export class Renderer {
       high: { ratio: 1.65, particles: 15, shadow: 1024, effects: 5 },
       ultra: { ratio: 2, particles: 23, shadow: 1536, effects: 6 },
     }
-    const tier = tiers[settings.quality]
+    const preset = settings.quality === 'auto' ? 'low' : settings.quality
+    const tier = tiers[preset]
     const ratio = Math.min(window.devicePixelRatio || 1, tier.ratio)
-    this.engine.setHardwareScalingLevel(1 / (ratio * settings.resolution))
+    this.scaleLimit = (settings.quality === 'auto' ? Math.min(window.devicePixelRatio || 1, 1.15) : ratio) * settings.resolution
+    this.setRenderScale(this.lanka && settings.quality === 'auto' ? Math.min(.70, this.scaleLimit) : this.scaleLimit)
     this.particleCount = tier.particles
     this.effectBudget = tier.effects
-    this.lanka?.quality(settings.quality)
-    this.braziers.forEach(light => light.setEnabled(settings.quality !== 'low'))
+    this.lanka?.quality(preset)
+    this.braziers.forEach(light => light.setEnabled(preset !== 'low'))
     this.ash.forEach((mesh, i) => mesh.setEnabled(i < this.particleCount))
     this.shadow?.dispose()
     this.shadow = undefined
@@ -311,18 +318,47 @@ export class Renderer {
       this.shadow.darkness = .29
       for (const mesh of this.shadowCasters) this.shadow.addShadowCaster(mesh, false)
     }
-    this.engine.resize()
   }
 
   get fps() { return this.engine.getFps() }
   get drawCalls() { return this.instrumentation.drawCallsCounter.current }
+  get resolutionScale() { return this.renderScale }
+
+  onGraphicsRestored(callback: () => void) {
+    this.engine.onContextRestoredObservable.add(callback)
+  }
+
+  private setRenderScale(scale: number) {
+    this.renderScale = scale
+    this.engine.setHardwareScalingLevel(1 / scale)
+  }
+
+  private adjustRenderScale(seconds: number) {
+    this.measuredTime += seconds
+    this.measuredFrames++
+    if (this.measuredTime < 1) return
+    const fps = this.measuredFrames / this.measuredTime
+    this.measuredTime = this.measuredFrames = 0
+    this.stableSamples = fps >= 55 ? this.stableSamples + 1 : 0
+    const minimum = Math.min(this.scaleLimit, .44)
+    if (fps < 44 && this.renderScale > minimum) {
+      this.setRenderScale(Math.max(minimum, this.renderScale * (fps < 28 ? .76 : .88)))
+    } else if (this.stableSamples >= 6 && this.renderScale < this.scaleLimit) {
+      this.stableSamples = 0
+      this.setRenderScale(Math.min(this.scaleLimit, this.renderScale + .06))
+    }
+  }
 
   play(callback: (seconds: number) => void) {
     this.stop()
-    let initial = true
+    this.measuredTime = this.measuredFrames = this.stableSamples = 0
+    let lastFrame: number | undefined
     this.engine.runRenderLoop(() => {
-      callback(initial ? 0 : Math.min(.1, this.engine.getDeltaTime() / 1000))
-      initial = false
+      const now = performance.now()
+      const elapsed = lastFrame === undefined ? 0 : (now - lastFrame) / 1000
+      lastFrame = now
+      if (this.lanka && elapsed > 0) this.adjustRenderScale(Math.min(1, elapsed))
+      callback(Math.min(this.lanka ? .15 : .1, elapsed))
     })
   }
 
@@ -400,7 +436,7 @@ export class Renderer {
       }
       ember.scaling.x = 1 + .13 * Math.sin(t)
     }
-    for (let i = 0; i < this.ash.length; i++) {
+    for (let i = 0; i < Math.min(this.ash.length, this.particleCount); i++) {
       const t = this.time * (.35 + (i % 3) * .09) + i * 2.81
       this.ash[i].position.set(Math.sin(i * 6.65 + t * .33) * 10, .15 + t % 4.4, -1.74 - i % 5)
     }

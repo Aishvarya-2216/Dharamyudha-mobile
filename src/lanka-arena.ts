@@ -68,6 +68,7 @@ void main() {
 }`
 
 export class LankaArena {
+  private nextClothUpdate = 0
   private readonly backdrop: Mesh
   private readonly contacts: Mesh[] = []
   private readonly stone: [PBRMaterial, Texture][] = []
@@ -286,8 +287,10 @@ export class LankaArena {
     this.contacts[0].setEnabled(firstY < .3)
     this.contacts[1].position.x = secondX
     this.backdrop.position.x = cameraX * .63
-    for (const layer of this.fog) layer.material.setFloat('time', time)
-    for (const fire of this.flames) fire.material.setFloat('time', time + fire.seed)
+    for (const layer of this.fog) if (layer.mesh.isEnabled()) layer.material.setFloat('time', time)
+    for (const fire of this.flames) if (fire.mesh.isEnabled()) fire.material.setFloat('time', time + fire.seed)
+    if (time < this.nextClothUpdate) return
+    this.nextClothUpdate = time + 1 / 24
     for (const flag of this.flags) {
       const { mesh, rest, vertices, seed } = flag
       for (let i = 0; i < rest.length; i += 3) {
