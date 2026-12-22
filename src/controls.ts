@@ -1,4 +1,4 @@
-import type { Input } from './combat'
+import type { CombatRules, Input } from './combat'
 import type { Button } from './roster'
 
 const actionKeys: Record<string, Button> = { KeyJ: 'punch', KeyK: 'kick', KeyL: 'weapon', KeyI: 'special', Space: 'dodge' }
@@ -14,10 +14,11 @@ export class Controls {
   private y = 0
   private active = false
 
-  constructor(private readonly stick: HTMLElement, actionArea: HTMLElement) {
+  constructor(private readonly stick: HTMLElement, actionArea: HTMLElement, private readonly rules: CombatRules = 'prototype') {
     window.addEventListener('keydown', event => {
       if (!this.active) return
       const action = actionKeys[event.code]
+      if (this.rules === 'lanka' && (action === 'weapon' || action === 'dodge')) return
       if (!action && !movement.has(event.code)) return
       event.preventDefault()
       this.keys.add(event.code)
@@ -42,6 +43,10 @@ export class Controls {
     }
     actionArea.querySelectorAll<HTMLButtonElement>('[data-action]').forEach(button => {
       const action = button.dataset.action!
+      if (this.rules === 'lanka' && !['punch', 'kick', 'special'].includes(action)) {
+        button.remove()
+        return
+      }
       const pointer = (event: PointerEvent) => {
         event.preventDefault()
         if (!this.active || this.pointers.has(event.pointerId)) return
@@ -75,7 +80,7 @@ export class Controls {
       move: this.x || Number(has('KeyD', 'ArrowRight')) - Number(has('KeyA', 'ArrowLeft')),
       jump: this.y < -.56 || has('KeyW', 'ArrowUp'),
       crouch: this.y > .48 || has('KeyS', 'ArrowDown'),
-      block: has('KeyU', 'ShiftLeft', 'ShiftRight') || [...this.pointers.values()].includes('block'),
+      block: this.rules === 'prototype' && (has('KeyU', 'ShiftLeft', 'ShiftRight') || [...this.pointers.values()].includes('block')),
       presses: pressed,
     }
   }

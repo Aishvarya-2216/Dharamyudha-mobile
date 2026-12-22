@@ -22,6 +22,55 @@ function close(match: Combat) {
   match.fighters[1].x = .48
 }
 
+describe('Lanka battle rules', () => {
+  it('blocks when retreating on either side and releases guard when moving forward', () => {
+    const match = new Combat('rama', 'fight', 'lanka')
+    run(match, 108)
+    close(match)
+    match.step({ move: -1 }, { move: 1 })
+    expect(match.fighters.map(f => f.guard)).toEqual([true, true])
+    match.step({ move: 1 }, { move: -1 })
+    expect(match.fighters.map(f => f.guard)).toEqual([false, false])
+    match.fighters[0].x = .55
+    match.fighters[1].x = -.55
+    match.step({ move: 1 }, { move: -1 })
+    expect(match.fighters.map(f => f.guard)).toEqual([true, true])
+  })
+
+  it('releases Brahmastra after startup and keeps it in flight if Rama is interrupted', () => {
+    const match = new Combat('rama', 'fight', 'lanka')
+    run(match, 108)
+    match.fighters[0].x = -2
+    match.fighters[1].x = 2
+    match.fighters[0].energy = 100
+    expect(run(match, 21, { presses: ['special'] })).toEqual([])
+    expect(match.arrow).not.toBeNull()
+    expect(match.fighters[1].hp).toBe(100)
+    match.fighters[0].move = null
+    match.fighters[0].stagger = 20
+    expect(run(match, 20)).toMatchObject([{ attacker: 0, strike: 'special', damage: 23 }])
+    expect(match.arrow).toBeNull()
+    expect(match.fighters[1].knockdown).toBeGreaterThan(0)
+  })
+
+  it('accepts weapon moves only through a full-meter ultimate, for both fighters', () => {
+    for (const id of ['rama', 'ravana'] as const) {
+      const match = new Combat(id, 'fight', 'lanka')
+      run(match, 108)
+      close(match)
+      const player = match.fighters[0]
+      expect(player.energy).toBe(0)
+      match.step({ presses: ['weapon', 'dodge', 'special'] })
+      expect(player.move).toBeNull()
+      expect(player.dodge).toBe(0)
+      player.energy = 100
+      const hits = run(match, 35, { presses: ['special'] })
+      expect(hits).toMatchObject([{ attacker: 0, strike: 'special', type: 'hit' }])
+      expect(player.energy).toBeLessThan(20)
+    }
+  })
+})
+
 describe('combat', () => {
   it('applies damage once, during the active frames', () => {
     const match = fight()

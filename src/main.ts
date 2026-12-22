@@ -17,7 +17,22 @@ function element<T extends HTMLElement = HTMLElement>(id: string) {
 
 const settings = readSettings()
 const audio = new FightAudio()
-const controls = new Controls(element('joystick'), element('actions'))
+const lankaRules = new URLSearchParams(location.search).get('rules') === 'lanka'
+const rules = lankaRules ? 'lanka' : 'prototype'
+const controls = new Controls(element('joystick'), element('actions'), rules)
+
+if (lankaRules) {
+  const ultimate = element('special')
+  if (ultimate.lastChild) ultimate.lastChild.textContent = 'Ultimate'
+  element('player-energy').setAttribute('aria-label', 'Player ultimate meter')
+  element('enemy-energy').setAttribute('aria-label', 'Opponent ultimate meter')
+  element('guide-attacks').textContent = 'Punch and kick'
+  element('guide-attacks-detail').textContent = 'Tap Punch or Kick. Keyboard J or K.'
+  element('guide-guard').textContent = 'Block'
+  element('guide-guard-detail').textContent = 'Move away from your opponent to block.'
+  element('guide-combos').textContent = 'Ultimate and combos'
+  element('guide-combos-detail').textContent = 'Tap Ultimate or press I when the meter is full. Link a confirmed Punch into Kick, then Ultimate.'
+}
 const modal = element('modal')
 const header = element('site-header')
 const battle = element('battle')
@@ -151,7 +166,7 @@ function drawSide(side: 'player' | 'enemy', fighter: Fighter, wins: number) {
 function updateHud(current: Combat) {
   drawSide('player', current.fighters[0], current.wins[0])
   drawSide('enemy', current.fighters[1], current.wins[1])
-  element('special').dataset.ready = String(current.fighters[0].energy >= 45)
+  element('special').dataset.ready = String(current.fighters[0].energy >= current.ultimateCost(current.fighters[0].id))
   copy(element('round-label'), mode === 'practice' ? 'PRACTICE' : current.clock ? `ROUND ${current.round}` : 'SUDDEN DEATH')
   copy(element('clock'), mode === 'practice' ? '∞' : String(Math.ceil(current.clock / HZ)).padStart(2, '0'))
   let sign = ''
@@ -217,7 +232,7 @@ function tick(seconds: number) {
 
 function resetFight() {
   const guard = match?.practiceGuard ?? false
-  match = new Combat(selection, mode)
+  match = new Combat(selection, mode, rules)
   match.practiceGuard = guard
   cpu = new Opponent()
   accumulator = 0
@@ -242,7 +257,7 @@ async function enter() {
   element('loading-title').textContent = 'Preparing the arena'
   element('loading-detail').textContent = 'Loading the arena and both fighters…'
   showDialog('loading')
-  const next = new Combat(selection, mode)
+  const next = new Combat(selection, mode, rules)
   try {
     const { Renderer: GameRenderer } = await import('./render')
     if (request !== loadingRequest) return

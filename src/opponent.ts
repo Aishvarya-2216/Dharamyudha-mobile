@@ -1,5 +1,5 @@
 import type { Combat, Input } from './combat'
-import type { Button } from './roster'
+import { roster, type Button } from './roster'
 
 export class Opponent {
   private nextDecision = 0
@@ -22,13 +22,32 @@ export class Opponent {
     if (cpu.stagger || cpu.knockdown) return this.held
     if (cpu.move) {
       if (cpu.move.confirmed && cpu.move.kind === 'punch') return { presses: ['kick'] }
-      if (cpu.move.confirmed && cpu.move.kind === 'kick') return { presses: ['weapon'] }
+      if (cpu.move.confirmed && cpu.move.kind === 'kick') {
+        if (match.rules === 'prototype') return { presses: ['weapon'] }
+        if (cpu.energy >= match.ultimateCost(cpu.id)) return { presses: ['special'] }
+      }
       return this.held
     }
     if (player.move && gap < 2.7 && this.sequence % 4 !== 0) {
+      if (match.rules === 'lanka') {
+        this.held = { move: -toward, crouch: player.move.kind === 'heavy' }
+        return this.held
+      }
       if (this.sequence % 7 === 0) return { presses: ['dodge'], move: -toward }
       this.held = { block: true, crouch: player.move.kind === 'heavy' }
       return this.held
+    }
+    if (match.rules === 'lanka') {
+      const attacks = roster[cpu.id].attacks
+      if (cpu.energy >= match.ultimateCost(cpu.id) && gap <= attacks.special.reach && this.sequence % 3 === 0) {
+        return { presses: ['special'] }
+      }
+      if (gap > attacks.kick.reach * .92) {
+        this.held = { move: toward }
+        return this.held
+      }
+      const attack = gap <= attacks.punch.reach && this.sequence % 2 ? 'punch' : 'kick'
+      return { presses: [attack] }
     }
     if (gap > (cpu.id === 'rama' ? 2.9 : 2.2)) {
       this.held = { move: toward, jump: this.sequence % 9 === 0 }
