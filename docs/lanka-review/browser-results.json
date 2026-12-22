@@ -1,0 +1,33 @@
+{
+  "viewport": [
+    874,
+    402
+  ],
+  "device": "Linux Chromium, SwiftShader software WebGL 2",
+  "presets": [
+    {
+      "quality": "low",
+      "medianFps": 1.46,
+      "drawCalls": 18
+    },
+    {
+      "quality": "medium",
+      "medianFps": 1.3,
+      "drawCalls": 28
+    },
+    {
+      "quality": "high",
+      "medianFps": 1.57,
+      "drawCalls": 31
+    },
+    {
+      "quality": "ultra",
+      "medianFps": 1.41,
+      "drawCalls": 31
+    }
+  ],
+  "firstFrameHudMs": 8394,
+  "ultimateHit": 77,
+  "touchKick": 90,
+  "passed": true
+}

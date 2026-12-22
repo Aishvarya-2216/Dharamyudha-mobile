@@ -184,3 +184,8 @@ kbd{display:inline-block;padding:.06rem .17rem;border:1px solid var(--line);colo
   .story-chapter>.quiet{min-height:34px;margin:0}
   .story-actions button{min-height:40px}
 }
+
+.lanka-mode .home::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#0e0c0bee 5%,#0e0c0b7a 56%,#0e0c0b15),url('/models/lanka/fortress.webp') center/cover;pointer-events:none}.lanka-mode .home .hero,.lanka-mode .home footer{z-index:1}
+.lanka-mode .combat-actions{align-self:end}
+
+.lanka-mode .announcement[data-phase=active]{inset:17% 0 auto;font-size:clamp(1.2rem,4vw,2.65rem);text-shadow:0 2px 16px #130d0cff}

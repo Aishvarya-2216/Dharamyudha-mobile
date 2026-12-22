@@ -17,11 +17,19 @@ function element<T extends HTMLElement = HTMLElement>(id: string) {
 
 const settings = readSettings()
 const audio = new FightAudio()
-const lankaRules = new URLSearchParams(location.search).get('rules') === 'lanka'
+const lankaRules = import.meta.env.PROD || new URLSearchParams(location.search).get('rules') === 'lanka'
 const rules = lankaRules ? 'lanka' : 'prototype'
 const controls = new Controls(element('joystick'), element('actions'), rules)
 
 if (lankaRules) {
+  document.documentElement.classList.add('lanka-mode')
+  document.querySelector('#home [data-nav="story"]')?.remove()
+  document.querySelector('#home [data-mode="fight"]')?.remove()
+  document.querySelector('[data-fighter="ravana"]')?.remove()
+  element('game-title').textContent = 'Court of Lanka'
+  const intro = document.querySelector('#home .hero p')
+  if (intro) intro.textContent = 'Practice Rama’s movement, strikes and Brahmastra.'
+  element('enemy-name').textContent = 'Training target'
   const ultimate = element('special')
   if (ultimate.lastChild) ultimate.lastChild.textContent = 'Ultimate'
   element('player-energy').setAttribute('aria-label', 'Player ultimate meter')
@@ -50,7 +58,7 @@ let dialog: Dialog | null = null
 let dialogReturn: Dialog | null = null
 let previousFocus: HTMLElement | null = null
 let selection: FighterId = 'rama'
-let mode: Mode = 'fight'
+let mode: Mode = lankaRules ? 'practice' : 'fight'
 let renderer: Renderer | null = null
 let match: Combat | null = null
 let cpu = new Opponent()
@@ -129,8 +137,8 @@ function disposeFight() {
 function prepareHud() {
   const current = match!
   element('player-name').textContent = roster[current.fighters[0].id].name
-  element('enemy-name').textContent = roster[current.fighters[1].id].name
-  element('enemy-role').textContent = mode === 'practice' ? 'DUMMY' : 'CPU'
+  element('enemy-name').textContent = lankaRules ? 'Training target' : roster[current.fighters[1].id].name
+  element('enemy-role').textContent = lankaRules ? 'PRACTICE' : mode === 'practice' ? 'DUMMY' : 'CPU'
   element('practice-tools').hidden = mode !== 'practice'
   element('touch-ui').hidden = false
   element('hud').hidden = false
@@ -170,16 +178,26 @@ function updateHud(current: Combat) {
   copy(element('round-label'), mode === 'practice' ? 'PRACTICE' : current.clock ? `ROUND ${current.round}` : 'SUDDEN DEATH')
   copy(element('clock'), mode === 'practice' ? '∞' : String(Math.ceil(current.clock / HZ)).padStart(2, '0'))
   let sign = ''
+  if (lankaRules && current.phase === 'active') {
+    const casting = current.fighters.find(fighter => fighter.move?.kind === 'special' && fighter.move.frame < 30)
+    if (casting) sign = casting.id === 'rama' ? 'Brahmastra' : 'Lanka’s Wrath'
+  }
   if (current.phase === 'ready') sign = current.phaseFrames > 37 ? `Round ${current.round}` : 'Fight'
   if (current.phase === 'round-over') {
     sign = current.roundWinner === null ? 'Double K.O.' : current.clock === 0 ? 'Time' : 'K.O.'
   }
-  copy(element('announcement'), sign)
+  const announcement = element('announcement')
+  announcement.dataset.phase = current.phase
+  copy(announcement, sign)
   const player = current.fighters[0]
   copy(element('combo'), player.combo >= 2 ? `${player.combo} hit combo` : '')
   const output = element('fps')
   output.hidden = !settings.fps
-  if (settings.fps && renderer) copy(output, `${Math.round(renderer.fps)} FPS`)
+  if (settings.fps && renderer) {
+    copy(output, `${Math.round(renderer.fps)} FPS`)
+    output.dataset.drawCalls = String(renderer.drawCalls)
+    output.dataset.rawFps = renderer.fps.toFixed(2)
+  }
 }
 
 function results(current: Combat) {
@@ -261,7 +279,7 @@ async function enter() {
   try {
     const { Renderer: GameRenderer } = await import('./render')
     if (request !== loadingRequest) return
-    loading = new GameRenderer(canvas)
+    loading = new GameRenderer(canvas, lankaRules)
     await loading.load(next, settings)
     if (request !== loadingRequest) return
     renderer = loading
@@ -286,6 +304,8 @@ async function enter() {
     start.disabled = false
   }
 }
+
+canvas.addEventListener('webglcontextlost', () => pause())
 
 function pause() {
   if (screen !== 'battle' || !match || dialog) return

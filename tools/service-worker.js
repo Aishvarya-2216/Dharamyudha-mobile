@@ -26,7 +26,11 @@ self.addEventListener('fetch', event => {
     const cache = await caches.open(cacheName)
     if (navigation) {
       // Keep HTML and hashed JS from the same build until the new worker takes over.
-      return await cache.match(new URL('./index.html', scope)) ?? fetch(request)
+      const route = new URL(request.url)
+      route.search = ''
+      route.hash = ''
+      if (route.href === scope) route.pathname += 'index.html'
+      return await cache.match(route.href) ?? fetch(request)
     }
     const cached = await cache.match(request)
     if (cached) return cached

@@ -18,6 +18,7 @@
         <option value="low">Low</option><option value="medium" selected>Medium</option>
         <option value="high">High</option><option value="ultra">Ultra</option>
       </select></label>
+      <a class="review-battle-link" href="./prototype.html?rules=lanka">Lanka Practice</a>
     </header>
     <section class="stage" aria-label="Interactive 3D Rama viewer">
       <canvas id="rama-view" tabindex="0" aria-label="Rama in 3D. Drag to orbit and pinch to zoom."></canvas>
@@ -44,12 +45,14 @@
         <legend>Animation</legend>
         <div class="group" id="poses">
           <button data-animation="Neutral" aria-pressed="true">Neutral</button>
-          <button data-animation="Idle" aria-pressed="false">Idle</button>
+          <button data-animation="Idle" aria-pressed="false">Stance</button>
           <button data-animation="Walk" aria-pressed="false">Walk</button>
-          <button data-animation="Attack" aria-pressed="false">Attack</button>
+          <button data-animation="Attack" aria-pressed="false">Punch</button>
+          <button data-animation="Draw" aria-pressed="false">Draw bow</button>
         </div>
       </fieldset>
-      <p class="review-note">In-engine asset for visual approval</p>
+      <p class="review-note">Supplied Rama · approval pending</p>
+      <a class="review-previous" href="./?rama=baseline">Previous Rama study</a>
     </aside>
   </main>
   <script type="module" src="/src/viewer.ts"></script>

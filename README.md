@@ -40,3 +40,7 @@ The workflow verifies types, tests and the production build before attempting a 
 ## Rama AI asset replacement
 
 See the [mesh audit, candidate pipeline, and Safari export settings](docs/rama-ai-pipeline.md). The current Rama study is unapproved.
+
+## Rama and Court of Lanka
+
+The workshop defaults to the supplied Rama, and **Lanka Practice** opens the reference-led courtyard with an inanimate training target. See the [Rama and Lanka review](docs/lanka-review/README.md) for evidence, source and testing.

@@ -3,6 +3,14 @@ import { roster, type Attack, type Button, type FighterId, type Strike } from '.
 export const HZ = 60
 export const LANKA_ULTIMATE_COST = 100
 export type CombatRules = 'prototype' | 'lanka'
+const lankaUltimates: Record<FighterId, Attack> = {
+  rama: { ...roster.rama.attacks.special, startup: 46, active: 1, recovery: 30 },
+  ravana: { ...roster.ravana.attacks.special, startup: 44, active: 9, recovery: 44 },
+}
+
+export function attackData(id: FighterId, kind: Strike, rules: CombatRules): Attack {
+  return rules === 'lanka' && kind === 'special' ? lankaUltimates[id] : roster[id].attacks[kind]
+}
 export const STAGE_EDGE = 5.5
 const ROUND_FRAMES = 60 * HZ
 const BUFFER = 15
@@ -195,12 +203,12 @@ export class Combat {
     const character = roster[f.id]
     if (f.move) {
       f.move.frame++
-      const attack = character.attacks[f.move.kind]
+      const attack = attackData(f.id, f.move.kind, this.rules)
       if (f.move.frame >= attack.startup + attack.active + attack.recovery) f.move = null
     }
     if (f.buffer.length) {
       const { kind } = f.buffer[0]
-      const attack = f.move && character.attacks[f.move.kind]
+      const attack = f.move && attackData(f.id, f.move.kind, this.rules)
       const canChain = kind !== 'dodge' && f.move?.confirmed && attack &&
         f.move.frame >= attack.startup + attack.active && attack.chain?.includes(kind)
       if (!f.move || canChain) {
@@ -253,7 +261,7 @@ export class Combat {
     if (!this.arrow) {
       const side = this.fighters[0].id === 'rama' ? 0 : 1
       const from = this.fighters[side]
-      const attack = roster.rama.attacks.special
+      const attack = lankaUltimates.rama
       if (from.move?.kind !== 'special' || from.move.frame !== attack.startup) return null
       this.arrow = {
         attacker: side, x: from.x + .32 * from.dir, y: from.y + 1.03,
@@ -271,7 +279,7 @@ export class Combat {
       this.arrow = null
       if (from.move?.kind === 'special') from.move.confirmed = !(to.guard && to.dir !== arrow.direction)
       return {
-        side: arrow.attacker, from, to, attack: roster.rama.attacks.special,
+        side: arrow.attacker, from, to, attack: lankaUltimates.rama,
         blocked: to.guard && to.dir !== arrow.direction,
         kind: 'special', direction: arrow.direction, tipY: arrow.y,
       }
@@ -288,7 +296,7 @@ export class Combat {
     const move = from.move
     if (!move || move.contacted || to.knockdown > 16 || to.dodge > 4) return null
     if (this.rules === 'lanka' && from.id === 'rama' && move.kind === 'special') return null
-    const attack = roster[from.id].attacks[move.kind]
+    const attack = attackData(from.id, move.kind, this.rules)
     if (move.frame < attack.startup || move.frame >= attack.startup + attack.active) return null
     const offset = (to.x - from.x) * from.dir
     const tipY = from.y + { high: 1.49, mid: 1.03, low: .27 }[attack.height]

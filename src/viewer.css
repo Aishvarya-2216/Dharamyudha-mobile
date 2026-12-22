@@ -46,3 +46,9 @@ legend{padding:0}
 #viewer-status a{color:inherit;pointer-events:auto;text-decoration-thickness:1px;text-underline-offset:3px}
 
 #poses{grid-template-columns:repeat(4,minmax(0,1fr))}
+
+.review-battle-link{color:#e5bf82;text-decoration:none;letter-spacing:.07em;font-weight:700;border:1px solid #a98250;padding:.6rem .8rem;border-radius:2px}
+.review-battle-link:hover,.review-battle-link:focus-visible{background:#402d21}
+
+#poses{grid-template-columns:repeat(3,minmax(0,1fr))}
+.review-previous{color:#d4a977;font-size:.76rem;text-underline-offset:.2em}

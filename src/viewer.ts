@@ -11,8 +11,11 @@ import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder'
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import { HDRCubeTexture } from '@babylonjs/core/Materials/Textures/hdrCubeTexture'
 import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration'
+import { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh'
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import { ImportMeshAsync } from '@babylonjs/core/Loading/sceneLoader'
+import { GLTFLoaderAnimationStartMode } from '@babylonjs/loaders/glTF/glTFFileLoader'
+import { keepRamaAnimationsInPlace, suppliedRamaFile } from './lanka-fighter'
 import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent'
 import '@babylonjs/loaders/glTF/2.0/glTFLoader'
 import '@babylonjs/loaders/glTF/2.0/Extensions/EXT_texture_webp'
@@ -112,8 +115,11 @@ async function showRama() {
   const options = new URLSearchParams(location.search)
   const mode = options.get('rama')
   const candidate = mode === 'candidate' || mode === 'lod'
-  const filename = mode === 'lod' ? 'rama-candidate-lod.glb' : candidate ? 'rama-candidate.glb' : 'rama-review.glb'
-  if (candidate) {
+  const supplied = mode === null || mode === 'supplied'
+  const reviewNote = document.querySelector('.review-note')
+  if (reviewNote && !supplied) reviewNote.textContent = candidate ? 'Candidate · approval pending' : 'Earlier Rama study · unapproved'
+  const filename = mode === 'lod' ? 'rama-candidate-lod.glb' : candidate ? 'rama-candidate.glb' : supplied ? 'lanka/' + suppliedRamaFile : 'rama-review.glb'
+  if (candidate || supplied) {
     scene.environmentTexture = new HDRCubeTexture(new URL('models/studio_small_09.hdr', base).href, scene, 128, false, true, false, true)
     scene.environmentIntensity = .8
     scene.imageProcessingConfiguration.toneMappingEnabled = true
@@ -122,17 +128,34 @@ async function showRama() {
     key.intensity = 1.35
     rim.intensity = .65
   }
-  const asset = await ImportMeshAsync(new URL('models/' + filename, base).href, scene)
+  const asset = await ImportMeshAsync(new URL('models/' + filename, base).href, scene, {
+    pluginOptions: { gltf: { animationStartMode: GLTFLoaderAnimationStartMode.NONE } },
+  })
+  if (supplied) keepRamaAnimationsInPlace(asset.animationGroups)
   const weapon = candidate
     ? (options.get('bow') === '1' ? await loadCandidateBow(scene, base, asset.skeletons) : [])
-    : asset.meshes.filter(mesh => mesh.name.startsWith('Kodanda'))
-  const sceneMeshes = candidate ? [...asset.meshes, ...weapon] : asset.meshes
+    : supplied
+      ? [...asset.transformNodes, ...asset.meshes].filter(node =>
+        ['Kodanda_Bow_Socket', 'Kodanda_Arrow_Pose', 'Kodanda_String_Upper', 'Kodanda_String_Lower'].includes(node.name))
+      : asset.meshes.filter(mesh => mesh.name.startsWith('Kodanda'))
+  const sceneMeshes = candidate ? [...asset.meshes, ...weapon.filter(node => node instanceof AbstractMesh)] : asset.meshes
   for (const mesh of asset.meshes) mesh.isPickable = false
   const animations = new Map(asset.animationGroups.map(clip => [clip.name, clip]))
+  if (supplied) {
+    for (const [label, clip] of Object.entries({ Idle: 'Fighting Idle', Walk: 'Standing Walk Forward', Attack: 'Cross Punch', Draw: 'Standing Draw Arrow' })) {
+      const group = animations.get(clip)
+      if (!group) throw new Error('The supplied Rama is missing ' + clip)
+      animations.set(label, group)
+    }
+  }
   for (const button of clips) {
     const name = button.dataset.animation!
     if (animations.has(name)) continue
-    if (!candidate) throw new Error('Rama animation data is incomplete.')
+    if (name === 'Draw' && !supplied) {
+      button.hidden = true
+      continue
+    }
+    if (!candidate && !supplied) throw new Error('Rama animation data is incomplete.')
     button.disabled = name !== 'Neutral'
   }
   if (candidate && !weapon.length) {
@@ -178,8 +201,8 @@ async function showRama() {
     front: [Math.PI / 2, 1.52, 3.96, 0, .95, 0],
     side: [0, 1.52, 3.96, 0, .95, 0],
     rear: [-Math.PI / 2, 1.52, 3.96, 0, .95, 0],
-    face: [1.47, 1.53, .79, 0, 1.65, .03],
-    weapon: [1.28, 1.56, 2.83, .35, 1.04, .12],
+    face: [1.54, 1.54, supplied ? .72 : .79, 0, 1.64, .06],
+    weapon: supplied ? [1.28, 1.56, 3.83, -.32, 1.09, .12] : [1.28, 1.56, 2.83, .35, 1.04, .12],
   }
   let currentClip = 'Neutral'
   for (const button of views) button.addEventListener('click', () => {
@@ -191,7 +214,15 @@ async function showRama() {
     camera.alpha = theta
     camera.beta = beta
     camera.radius = radius
-    if (button.dataset.view === 'weapon' && currentClip === 'Neutral') {
+    floor.setEnabled(button.dataset.view !== 'face')
+    if (button.dataset.view === 'weapon' && supplied) {
+      play('Draw')
+      const draw = animations.get('Draw')!
+      draw.pause()
+      draw.goToFrame(draw.from + (draw.to - draw.from) * .97)
+      const selected = clips.find(clip => clip.dataset.animation === 'Draw')
+      if (selected) select(clips, selected)
+    } else if (button.dataset.view === 'weapon' && currentClip === 'Neutral') {
       if (animations.has('Idle')) {
         play('Idle')
         select(clips, clips.find(clip => clip.dataset.animation === 'Idle')!)
@@ -203,9 +234,13 @@ async function showRama() {
   })
   function play(name: string) {
     currentClip = name
-    for (const mesh of weapon) mesh.setEnabled(name !== 'Neutral')
-    for (const clip of animations.values()) clip.stop()
-    animations.get(name)?.start(true)
+    for (const node of weapon) node.setEnabled(supplied ? name === 'Draw' : name !== 'Neutral')
+    for (const clip of new Set(animations.values())) clip.stop()
+    const group = animations.get(name)
+    if (group) group.start(true)
+    else if (supplied && name === 'Neutral') {
+      asset.skeletons.forEach(skeleton => skeleton.returnToRest())
+    }
   }
   for (const button of clips) button.addEventListener('click', () => {
     play(button.dataset.animation!)
@@ -237,8 +272,14 @@ async function showRama() {
   // A native interruption stops rendering until the app is visible or the user touches the canvas.
   void onNativePause(() => engine.stopRenderLoop()).catch(console.warn)
   canvas.addEventListener('pointerdown', () => { if (!document.hidden) engine.runRenderLoop(render) })
+  engine.onContextLostObservable.add(() => {
+    status.hidden = false
+    status.textContent = 'Graphics paused while WebGL reconnects.'
+  })
+  engine.onContextRestoredObservable.add(() => { status.hidden = true })
   engine.runRenderLoop(render)
   await scene.whenReadyAsync()
+  await new Promise<void>(resolve => scene.onAfterRenderObservable.addOnce(() => resolve()))
   status.hidden = true
 }
 
@@ -249,8 +290,9 @@ void showRama().catch(error => {
     ? 'This Rama candidate could not be loaded.'
     : 'Rama could not be loaded. Check that WebGL 2 is available.'
   const fallback = document.createElement('a')
-  fallback.textContent = ' Open the latest in-engine still.'
-  fallback.href = './review/rama-front.webp'
+  const mode = new URLSearchParams(location.search).get('rama')
+  fallback.textContent = mode === 'baseline' ? ' Open the earlier studio still.' : ' Open the supplied Rama studio still.'
+  fallback.href = mode === 'baseline' ? './review/rama-front.webp' : './review/rama-supplied.webp'
   status.append(fallback)
 })
 window.addEventListener('load', () => { void startOfflineSupport().catch(console.warn) })

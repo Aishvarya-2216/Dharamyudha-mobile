@@ -43,7 +43,7 @@ describe('Lanka battle rules', () => {
     match.fighters[0].x = -2
     match.fighters[1].x = 2
     match.fighters[0].energy = 100
-    expect(run(match, 21, { presses: ['special'] })).toEqual([])
+    expect(run(match, 47, { presses: ['special'] })).toEqual([])
     expect(match.arrow).not.toBeNull()
     expect(match.fighters[1].hp).toBe(100)
     match.fighters[0].move = null
@@ -64,7 +64,7 @@ describe('Lanka battle rules', () => {
       expect(player.move).toBeNull()
       expect(player.dodge).toBe(0)
       player.energy = 100
-      const hits = run(match, 35, { presses: ['special'] })
+      const hits = run(match, 58, { presses: ['special'] })
       expect(hits).toMatchObject([{ attacker: 0, strike: 'special', type: 'hit' }])
       expect(player.energy).toBeLessThan(20)
     }

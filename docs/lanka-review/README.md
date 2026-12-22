@@ -1,0 +1,56 @@
+# Rama and Court of Lanka review
+
+Rama’s approval gate is active. The private review includes the supplied Rama workshop and Rama-only practice against an inanimate timber target. The duel and the broader roster are outside this review.
+
+## Review evidence
+
+| Workshop | Evidence |
+| --- | --- |
+| Shape | [Front](rama-front.webp), [side](rama-side.webp), [rear](rama-rear.webp) |
+| Sculpt and materials | [Face](rama-face.webp), [fighting stance](rama-stance.webp), [bow equipped](rama-bow.webp) |
+| Motion | [Chromium recording](rama-motion.mp4) |
+| Arena | [Touch-layout practice](court.webp), [Brahmastra](brahmastra.webp) |
+| Earlier study | [Prior workshop front](../../public/review/rama-front.webp), [prior face](../../public/review/rama-face.webp) |
+| Source | [Packed, editable Blender workshop](../../workshop/Rama-Workshop.blend), [unchanged runtime GLB](../../public/models/lanka/Rama_Kodanda_Arrow_Mobile.glb) |
+
+The neutral screenshots use the supplied bind pose. Browser screenshots are real application captures. The video is a software WebGL recording of the actual clips. It is unsuitable for judging frame pacing on a phone.
+
+## Quality rounds
+
+| Round | Findings and fixes | Verification |
+| --- | --- | --- |
+| 1 – Foundation | The browser’s service worker routed the arena link back to the workshop. The initial studio still could also be captured before its first rendered frame. Fixed navigation cache routing and synchronized readiness with a rendered frame. Added a fallback still and WebGL recovery status. | The production build opened studio and practice, drew the supplied textured Rama mesh, and exposed exactly Punch, Kick and Ultimate. Asset validation reported no Khronos issues. |
+| 2 – Visual and motion | The first arena render showed a white matte and generic stone surfaces. Replaced the matte material with an unlit texture shader, added sculptural facing, stone normals, packed occlusion/roughness, floor contact, mist, embers and flag deformation. Reduced the ultimate caption so it clears the action. Reframed the bow so both tips fit. | Captured all six workshop views plus a stance, punch and bow draw recording. The browser practice target registered damage from the independent arrow. Modified lighting and PBR maps remain development art. |
+| 3 – Mobile and regression | Checked landscape and portrait viewport changes, touch rotation and control, practice reset, pause/resume, and the four graphics presets. Separated character asset review from the duel. | Automation covered a touch kick and Brahmastra damage, controls, settings and scene changes in software WebGL. See [raw browser results](browser-results.json). |
+
+## Baseline and constraints
+
+The supplied Rama GLB is 14,494,440 bytes. It contains 14,509 triangles across all embedded geometry, a 65-joint skin, 22 animation clips, and 10 images. The images are 1024² or 2048². Khronos validation returned 0 errors and 0 warnings. The published source is byte-identical to the attachment. It does not provide separate 4K authoring masters, human retopology source, garment simulation caches, or standalone equipment originals.
+
+The earlier procedural study is available in the workshop through **Previous Rama study**. The supplied mesh provides recognizable proportions, skinned movement and a functional bow setup. The close-up still shows limited eyelid shape, a smooth hairline and simplified crown/dhoti detail relative to the approved illustrations. The supplied bow’s finish differs from the gold reference. The charged and release poses were checked in software Chromium. Hand contact, foot planting and release timing still need detailed on-device and artist review. The captured practice setup is a development review, with no visual approval implied.
+
+The arena uses 3D sandstone paving, inset trim, courtyard seal, pillars, lion-relief faces, balustrade, braziers and flags. The distant palace is a parallax matte developed from the inline reference. It is not walkable 3D geometry. Terrain is flat through the play lane. Low, Medium, High and Ultra vary render scale, dynamic shadow resolution, normal mapping, and effects counts.
+
+The browser test used an 874 × 402 landscape viewport with touch emulation and Linux Chromium with SwiftShader software WebGL. The HUD and first rendering readiness check completed in 8.39 seconds. Starting at 100 health, the target fell to 90 after a touch kick and to 77 after Brahmastra in a separate run.
+
+| Preset | Median software FPS | Draw calls |
+| --- | ---: | ---: |
+| Low | 1.46 | 18 |
+| Medium | 1.30 | 28 |
+| High | 1.57 | 31 |
+| Ultra | 1.41 | 31 |
+
+TypeScript, all 15 automated tests, the production build, and Capacitor iOS asset sync passed. The packed source reopened in Blender 4.3.2 with one armature and nine packed images. Physical iPhone visibility, sustained 60 FPS, GPU memory, and thermal behavior remain unverified. Native compilation and Safari device testing remain pending. KTX2 transcoding, validated character LODs, standalone equipment exports and competitive benchmarks are also pending.
+
+## Reproduce
+
+```sh
+npm ci
+npm run check
+npm test
+npm run build
+npm run preview -- --host 0.0.0.0 --port 4178 --strictPort
+node tools/character/verify-lanka.mjs http://127.0.0.1:4178 /tmp/lanka-browser
+node tools/character/capture-rama-review.mjs http://127.0.0.1:4178/ /tmp/rama-workshop
+blender -b -t 2 --python-exit-code 1 --python tools/character/build-rama-workshop.py -- public/models/lanka/Rama_Kodanda_Arrow_Mobile.glb /tmp/Rama-Workshop.blend
+```

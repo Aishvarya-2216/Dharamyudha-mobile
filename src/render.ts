@@ -1,3 +1,4 @@
+import { SceneInstrumentation } from '@babylonjs/core/Instrumentation/sceneInstrumentation'
 import { Engine } from '@babylonjs/core/Engines/engine'
 import { Scene } from '@babylonjs/core/scene'
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera'
@@ -9,6 +10,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import { Mesh } from '@babylonjs/core/Meshes/mesh'
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder'
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder'
+import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder'
 import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder'
 import { Texture } from '@babylonjs/core/Materials/Textures/texture'
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial'
@@ -21,6 +23,8 @@ import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent'
 import type { Combat, Fighter, Hit } from './combat'
 import { roster, type FighterId } from './roster'
 import type { Settings } from './settings'
+import { LankaArena } from './lanka-arena'
+import { LankaFighter } from './lanka-fighter'
 
 const MODEL_ROOT = new URL(import.meta.env.BASE_URL, document.baseURI)
 const joints = ['Hips', 'Torso', 'Head', 'ArmL', 'ArmR', 'ElbowL', 'ElbowR', 'LegL', 'LegR', 'KneeL', 'KneeR'] as const
@@ -71,6 +75,7 @@ function emissive(scene: Scene, name: string, color: Color3) {
 export class Renderer {
   private readonly engine: Engine
   private readonly scene: Scene
+  private readonly instrumentation: SceneInstrumentation
   private readonly camera: FreeCamera
   private readonly sun: DirectionalLight
   private readonly particles: Particle[] = []
@@ -84,6 +89,13 @@ export class Renderer {
   private readonly shadowCasters: Mesh[] = []
   private shadow?: ShadowGenerator
   private fighters?: [Model, Model]
+  private rama?: LankaFighter
+  private trainingTarget?: TransformNode
+  private readonly lanka?: LankaArena
+  private readonly trail: Mesh[] = []
+  private readonly ultimateFlash: Mesh
+  private effectBudget = 2
+  private lastUltimate = false
   private time = 0
   private shake = 0
   private cursor = 0
@@ -91,7 +103,7 @@ export class Renderer {
   private cameraX = 0
   private readonly observer: ResizeObserver
 
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(canvas: HTMLCanvasElement, lanka = false) {
     this.engine = new Engine(canvas, true, { stencil: false, preserveDrawingBuffer: false, doNotHandleContextLost: false })
     if (this.engine.webGLVersion < 2) {
       this.engine.dispose()
@@ -99,6 +111,7 @@ export class Renderer {
     }
     this.engine.maxFPS = 60
     this.scene = new Scene(this.engine)
+    this.instrumentation = new SceneInstrumentation(this.scene)
     this.scene.skipPointerMovePicking = true
     this.scene.skipPointerDownPicking = true
     this.scene.skipPointerUpPicking = true
@@ -128,6 +141,17 @@ export class Renderer {
     this.sun.orthoBottom = -7
     this.sun.autoUpdateExtends = false
 
+    if (lanka) {
+      this.lanka = new LankaArena(this.scene)
+      this.scene.clearColor = new Color4(.13, .095, .13, 1)
+      this.scene.fogColor = new Color3(.33, .25, .28)
+      this.scene.fogDensity = .012
+      fill.diffuse = new Color3(.59, .68, .91)
+      fill.groundColor = new Color3(.48, .31, .25)
+      fill.intensity = 1.04
+      this.sun.intensity = 2.55
+      this.sun.diffuse = new Color3(1, .74, .49)
+    } else {
     const sunDisc = CreateSphere('Sun', { diameter: 5.4, segments: 12 }, this.scene)
     const disk = emissive(this.scene, 'Sun disc', new Color3(1, .65, .32))
     disk.fogEnabled = false
@@ -142,6 +166,7 @@ export class Renderer {
     ground.position.y = -.82
     ground.material = dirt
     ground.isPickable = false
+    }
 
     this.spark = emissive(this.scene, 'Copper sparks', new Color3(1, .32, .057))
     this.shield = emissive(this.scene, 'Guard sparks', new Color3(.42, .83, 1))
@@ -155,6 +180,15 @@ export class Renderer {
       return shaft
     }
     this.arrows = [arrow(0), arrow(1)]
+    const aura = emissive(this.scene, 'Brahmastra blue halo', new Color3(.31, .67, 1))
+    this.ultimateFlash = CreateSphere('Ultimate lighting accent', { diameter: .15, segments: 5 }, this.scene)
+    this.ultimateFlash.material = aura
+    this.ultimateFlash.setEnabled(false)
+    for (let i = 0; lanka && i < 6; i++) {
+      const streak = arrow(i + 2)
+      streak.material = i % 2 ? aura : this.bright
+      this.trail.push(streak)
+    }
     for (let i = 0; i < 40; i++) {
       const mesh = CreateSphere('Pooled spark', { diameter: .09, segments: 4 }, this.scene)
       mesh.material = this.spark
@@ -168,7 +202,7 @@ export class Renderer {
       mesh.isPickable = false
       this.ash.push(mesh)
     }
-    for (const x of [-7.15, -4.2, 4.2, 7.15]) {
+    for (const x of lanka ? [] : [-7.15, -4.2, 4.2, 7.15]) {
       const z = Math.abs(x) > 5 ? -2.6 : -3.25
       const lobes = Array.from({ length: 4 }, (_, i) => {
         const mesh = CreateSphere('Brazier flame', { diameter: .42 - .052 * i, segments: 7 }, this.scene)
@@ -195,6 +229,33 @@ export class Renderer {
   }
 
   async load(match: Combat, settings: Settings) {
+    if (this.lanka) {
+      this.rama = await LankaFighter.load(this.scene)
+      this.addCasters(this.rama.root)
+      const target = new TransformNode('Timber training target', this.scene)
+      const wood = new PBRMaterial('Court target hardwood', this.scene)
+      wood.albedoColor = new Color3(.27, .139, .069)
+      wood.metallic = 0
+      wood.roughness = .79
+      const post = CreateBox('Target stand', { width: .18, height: 1.4, depth: .21 }, this.scene)
+      post.material = wood
+      post.parent = target
+      post.position.y = .7
+      const trim = wood.clone('Target ring brass')
+      trim.albedoColor = new Color3(.57, .335, .158)
+      trim.metallic = .26
+      for (let i = 0; i < 3; i++) {
+        const disc = CreateCylinder('Target ring', { height: .15 - i * .025, diameter: .82 - i * .23, tessellation: 28 }, this.scene)
+        disc.parent = target
+        disc.position.set(0, 1.18, .022 * i)
+        disc.rotation.x = Math.PI / 2
+        disc.material = i === 1 ? trim : wood
+      }
+      this.trainingTarget = target
+      this.addCasters(target)
+      this.configure(settings)
+      return
+    }
     const [arena, first, second] = await Promise.all([
       ImportMeshAsync(new URL('prototype-assets/models/lanka.glb', MODEL_ROOT).href, this.scene),
       model(this.scene, match.fighters[0].id),
@@ -214,25 +275,36 @@ export class Renderer {
       }
     }
     this.fighters = [first, second]
-    for (const fighter of this.fighters) {
-      for (const child of fighter.root.getChildMeshes()) {
-        child.isPickable = false
-        if (child instanceof Mesh && child.getTotalVertices()) this.shadowCasters.push(child)
-      }
-    }
+    for (const fighter of this.fighters) this.addCasters(fighter.root)
     this.configure(settings)
   }
 
+  private addCasters(root: TransformNode) {
+    for (const child of root.getChildMeshes()) {
+      child.isPickable = false
+      if (child instanceof Mesh && child.getTotalVertices()) this.shadowCasters.push(child)
+    }
+  }
+
   configure(settings: Settings) {
-    const ratio = Math.min(window.devicePixelRatio || 1, settings.quality === 'high' ? 2 : 1.5)
+    const tiers = {
+      low: { ratio: .9, particles: 5, shadow: 0, effects: 2 },
+      medium: { ratio: 1.35, particles: 10, shadow: 512, effects: 3 },
+      high: { ratio: 1.65, particles: 15, shadow: 1024, effects: 5 },
+      ultra: { ratio: 2, particles: 23, shadow: 1536, effects: 6 },
+    }
+    const tier = tiers[settings.quality]
+    const ratio = Math.min(window.devicePixelRatio || 1, tier.ratio)
     this.engine.setHardwareScalingLevel(1 / (ratio * settings.resolution))
-    this.particleCount = settings.quality === 'high' ? 18 : settings.quality === 'medium' ? 12 : 6
+    this.particleCount = tier.particles
+    this.effectBudget = tier.effects
+    this.lanka?.quality(settings.quality)
     this.braziers.forEach(light => light.setEnabled(settings.quality !== 'low'))
     this.ash.forEach((mesh, i) => mesh.setEnabled(i < this.particleCount))
     this.shadow?.dispose()
     this.shadow = undefined
-    if (settings.quality !== 'low') {
-      this.shadow = new ShadowGenerator(settings.quality === 'high' ? 1024 : 512, this.sun)
+    if (tier.shadow) {
+      this.shadow = new ShadowGenerator(tier.shadow, this.sun)
       this.shadow.usePercentageCloserFiltering = true
       this.shadow.bias = .0007
       this.shadow.normalBias = .025
@@ -243,6 +315,7 @@ export class Renderer {
   }
 
   get fps() { return this.engine.getFps() }
+  get drawCalls() { return this.instrumentation.drawCallsCounter.current }
 
   play(callback: (seconds: number) => void) {
     this.stop()
@@ -260,6 +333,7 @@ export class Renderer {
   dispose() {
     this.observer.disconnect()
     this.stop()
+    this.instrumentation.dispose()
     this.engine.dispose()
   }
 
@@ -278,21 +352,32 @@ export class Renderer {
   }
 
   draw(match: Combat, seconds: number) {
-    if (!this.fighters) return
+    if (!this.fighters && !this.rama) return
     this.time += seconds
     const [first, second] = match.fighters
-    this.pose(this.fighters[0], first, match.frame)
-    this.pose(this.fighters[1], second, match.frame)
-    this.drawArrow(this.arrows[0], first)
-    this.drawArrow(this.arrows[1], second)
+    let zoom = 0
+    if (this.rama && this.trainingTarget) {
+      this.rama.draw(first, seconds, match.arrow, false)
+      this.trainingTarget.position.set(second.x, 0, 0)
+      this.trainingTarget.rotation.z = second.stagger ? second.dir * .12 * Math.min(1, second.stagger / 15) : 0
+      zoom = this.ultimateEffects(match)
+      this.lanka?.update(this.time, this.cameraX, first.x, first.y, second.x)
+    } else if (this.fighters) {
+      this.pose(this.fighters[0], first, match.frame)
+      this.pose(this.fighters[1], second, match.frame)
+      this.drawArrow(this.arrows[0], first)
+      this.drawArrow(this.arrows[1], second)
+    }
     const targetX = (first.x + second.x) * .5
     this.cameraX += (targetX - this.cameraX) * Math.min(1, seconds * 5)
     const aspect = this.engine.getRenderWidth() / Math.max(1, this.engine.getRenderHeight())
-    const targetZ = Math.max(8.45, (Math.abs(first.x - second.x) + 3.45) / (.60 * Math.max(.55, aspect)))
+    const fit = (Math.abs(first.x - second.x) + 3.3) / (.55 * Math.max(.55, aspect))
+    const targetZ = Math.max(this.lanka ? 7.05 - zoom : 8.45, fit)
     this.camera.position.z += (targetZ - this.camera.position.z) * Math.min(1, seconds * 4)
     this.shake *= Math.pow(.005, seconds)
-    this.camera.position.set(this.cameraX + Math.sin(this.time * 115) * this.shake, 2.9, this.camera.position.z)
-    this.camera.setTarget(new Vector3(this.cameraX, 1.65, 0))
+    this.camera.position.set(this.cameraX + Math.sin(this.time * 115) * this.shake,
+      this.lanka ? 2.23 - zoom * .13 : 2.9, Math.max(this.camera.position.z, fit * .95))
+    this.camera.setTarget(new Vector3(this.cameraX, this.lanka ? 1.28 : 1.65, 0))
 
     for (const p of this.particles) {
       if (!p.mesh.isEnabled()) continue
@@ -320,6 +405,31 @@ export class Renderer {
       this.ash[i].position.set(Math.sin(i * 6.65 + t * .33) * 10, .15 + t % 4.4, -1.74 - i % 5)
     }
     this.scene.render()
+  }
+
+  private ultimateEffects(match: Combat) {
+    const fighter = match.fighters.find(f => f.move?.kind === 'special')
+    const active = Boolean(fighter)
+    if (active && !this.lastUltimate) this.shake = .068
+    this.lastUltimate = active
+    const arrow = match.arrow
+    const phase = fighter?.move?.frame ?? 0
+    this.ultimateFlash.setEnabled(Boolean(fighter && phase < 45))
+    if (fighter) {
+      this.ultimateFlash.position.set(fighter.x + fighter.dir * .46, 1.29 + fighter.y, .28)
+      this.ultimateFlash.scaling.setAll(.28 + phase / 23)
+    }
+    for (let i = 0; i < this.trail.length; i++) {
+      const mesh = this.trail[i]
+      mesh.setEnabled(i < this.effectBudget && Boolean(arrow))
+      if (arrow) {
+        mesh.position.set(arrow.x - arrow.direction * (.22 + i * .18), arrow.y + Math.sin(i * 1.3) * .035, .15)
+        mesh.rotation.z = Math.PI / 2
+        mesh.scaling.set(.75 - i * .06, .52 - i * .05, .85)
+
+      }
+    }
+    return fighter ? Math.sin(Math.min(1, phase / 88) * Math.PI) * .68 : 0
   }
 
   private drawArrow(mesh: Mesh, fighter: Fighter) {
