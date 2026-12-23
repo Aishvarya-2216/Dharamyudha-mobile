@@ -437,6 +437,7 @@ export class Renderer {
 
   get fps() { return this.engine.getFps() }
   get drawCalls() { return this.instrumentation.drawCallsCounter.current }
+  get fighterPresentation() { return this.lankaActors?.filter(Boolean).map(actor => actor!.presentation) ?? [] }
   get resolutionScale() { return this.renderScale }
   get renderSize() { return `${this.engine.getRenderWidth()} × ${this.engine.getRenderHeight()}` }
 

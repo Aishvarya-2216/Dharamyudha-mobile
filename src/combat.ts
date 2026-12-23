@@ -96,6 +96,7 @@ export interface Hit {
   x: number
   y: number
   damage: number
+  interruptedUltimate?: FighterId
 }
 export type Mode = 'fight' | 'practice' | 'story'
 export type Phase = 'ready' | 'active' | 'round-over' | 'finished'
@@ -121,7 +122,8 @@ export class Combat {
   arrow: Arrow | null = null
   practiceGuard = false
 
-  constructor(player: FighterId, readonly mode: Mode, readonly rules: CombatRules = 'prototype') {
+  constructor(player: FighterId, readonly mode: Mode, readonly rules: CombatRules = 'prototype', readonly roundSeconds = rules === 'lanka' ? 90 : 60) {
+    this.clock = roundSeconds * HZ
     this.fighters = this.startingFighters(player)
     if (mode === 'practice') {
       this.phase = 'active'
@@ -200,7 +202,7 @@ export class Combat {
       this.fighters[1].energy = opponentEnergy
     }
     this.round++
-    this.clock = ROUND_FRAMES
+    this.clock = this.roundSeconds * HZ
     this.roundWinner = null
     this.phase = 'ready'
     this.phaseFrames = 108
@@ -229,7 +231,8 @@ export class Combat {
         if (kind === 'punch') style = vertical > 0 ? 'uppercut' : toward > .35 ? 'cross' : toward < -.35 ? 'hook' : undefined
         if (kind === 'kick') style = vertical > 0 ? 'highKick' : toward > .35 ? 'roundhouse' : toward < -.35 ? 'stepKick' : undefined
       }
-      if (f.buffer.length < 4) f.buffer.push({ kind, style, expires: this.frame + BUFFER })
+      const lifetime = this.rules === 'lanka' && kind === 'special' ? 45 : BUFFER
+      if (f.buffer.length < 4) f.buffer.push({ kind, style, expires: this.frame + lifetime })
     }
     f.x = clamp(f.x + f.recoil / HZ, -STAGE_EDGE, STAGE_EDGE)
     f.recoil *= .87
@@ -373,19 +376,24 @@ export class Combat {
     const { side, from, to, attack, blocked, kind, direction, tipY } = hit
     const damage = blocked ? (kind === 'special' ? 3 : 0) : attack.damage
     to.hp = Math.max(0, to.hp - damage)
-    to.stagger = blocked ? 10 : attack.stun
+    const casting = to.move?.kind === 'special' ? to.move : null
+    const ultimate = casting && attackData(to.id, 'special', this.rules)
+    const armored = Boolean(this.rules === 'lanka' && to.hp > 0 && casting && ultimate &&
+      casting.frame >= 6 && casting.frame < ultimate.startup + ultimate.active && kind !== 'special' && attack.height !== 'low')
+    const interruptedUltimate = casting && !armored ? to.id : undefined
+    to.stagger = armored ? 0 : blocked ? 10 : attack.stun
     to.reaction = blocked ? 'block' : attack.height === 'high' ? 'head' : 'body'
-    to.reactionSerial++
+    if (!armored) to.reactionSerial++
     const plantedTarget = this.rules === 'lanka' && this.mode === 'practice' && side === 0
     to.recoil = plantedTarget ? 0 : attack.push * direction * (blocked ? 1.7 : 4.8) / roster[to.id].weight
-    to.move = null
+    if (!armored) to.move = null
     if (!blocked) {
-      to.knockdown = attack.knockdown || !to.hp ? Math.max(this.rules === 'lanka' ? 84 : 36, attack.stun) : 0
+      to.knockdown = !armored && (attack.knockdown || !to.hp) ? Math.max(this.rules === 'lanka' ? 84 : 36, attack.stun) : 0
       from.combo++
       from.comboUntil = this.frame + attack.stun + 9
     }
     from.energy = Math.min(100, from.energy + (blocked ? 3 : 9))
     to.energy = Math.min(100, to.energy + (blocked ? 7 : 4))
-    this.events.push({ type: blocked ? 'block' : 'hit', attacker: side, strike: kind, x: to.x - .25 * direction, y: tipY, damage })
+    this.events.push({ type: blocked ? 'block' : 'hit', attacker: side, strike: kind, x: to.x - .25 * direction, y: tipY, damage, interruptedUltimate })
   }
 }

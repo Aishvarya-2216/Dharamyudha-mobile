@@ -79,12 +79,11 @@ export class LankaFighter {
         if (positions[i + 2] < tip.position.z) tip.position.set(positions[i], positions[i + 1], positions[i + 2])
       }
       this.bladeTip = tip
-      scene.onAfterAnimationsObservable.add(() => {
-        if (this.ultimate) this.weaponVisibility?.scaling.setAll(1)
-      })
+      scene.onAfterAnimationsObservable.add(() => this.applyEquipmentPose())
       return
     }
     this.weapon = find('Kodanda_Bow_Socket')
+    this.weaponVisibility = find('Kodanda_Bow_Visibility')
     this.weapon.setEnabled(false)
     this.strings = [find('Kodanda_String_Upper'), find('Kodanda_String_Lower')]
     this.hand = find('mixamorig:RightHand')
@@ -97,7 +96,7 @@ export class LankaFighter {
       if (visibility instanceof TransformNode) visibility.scaling.setAll(1)
       this.arrowClone.setEnabled(false)
     }
-    scene.onAfterAnimationsObservable.add(() => this.applyWeaponPose())
+    scene.onAfterAnimationsObservable.add(() => this.applyEquipmentPose())
   }
 
   static async load(scene: Scene, id: FighterId) {
@@ -122,7 +121,21 @@ export class LankaFighter {
     return this.bladeTip.getAbsolutePosition()
   }
 
+  get presentation() {
+    const visible = this.weapon.getChildMeshes().some(mesh => {
+      mesh.computeWorldMatrix(true)
+      return mesh.isEnabled() && mesh.isVisible && mesh.getBoundingInfo().boundingBox.extendSizeWorld.length() > .001
+    })
+    return { id: this.id, clip: this.stablePose, frame: this.playback?.frame ?? 0, weaponVisible: visible }
+  }
+
   draw(fighter: Fighter, delta: number, arrow: Arrow | null, won: boolean, lost = false) {
+    if (this.lastFighter && this.lastFighter !== fighter) {
+      this.previous?.group.stop()
+      this.playback?.group.stop()
+      this.previous = this.playback = undefined
+      this.victoryTime = this.gait = this.elapsed = 0
+    }
     const travel = this.lastFighter === fighter ? Math.abs(fighter.x - this.lastX) : 0
     this.lastFighter = fighter
     this.lastX = fighter.x
@@ -222,7 +235,12 @@ export class LankaFighter {
     group.setWeightForAllAnimatables(weight).goToFrame(pose.frame, true)
   }
 
-  private applyWeaponPose() {
+  private applyEquipmentPose() {
+    const visible = this.ultimate && (this.id === 'ravana' || this.recoil < 16)
+    // Equipment gates run after animation blending so old idle visibility tracks cannot hide a new ultimate.
+    this.weapon.setEnabled(visible)
+    this.weaponVisibility?.scaling.setAll(visible ? 1 : 0)
+    this.mounted?.scaling.setAll(this.ultimate && !this.recoil ? 1 : 0)
     if (!this.ultimate || !this.recoil || this.recoil >= 10 || !this.hand?.rotationQuaternion) return
     const release = Math.min(1, this.recoil / 6)
     const snap = Math.sin(Math.PI * release) * .29

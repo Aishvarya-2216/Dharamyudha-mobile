@@ -6,8 +6,9 @@ export interface Settings {
   sound: boolean
   fps: boolean
   haptics: boolean
+  roundSeconds: 60 | 90 | 120
 }
-const defaults: Settings = { quality: 'medium', resolution: .8, sound: true, fps: false, haptics: true }
+const defaults: Settings = { quality: 'medium', resolution: .8, sound: true, fps: false, haptics: true, roundSeconds: 90 }
 
 export function readSettings(defaultQuality: QualityPreference = defaults.quality): Settings {
   try {
@@ -19,6 +20,7 @@ export function readSettings(defaultQuality: QualityPreference = defaults.qualit
       sound: typeof saved.sound === 'boolean' ? saved.sound : defaults.sound,
       fps: typeof saved.fps === 'boolean' ? saved.fps : defaults.fps,
       haptics: typeof saved.haptics === 'boolean' ? saved.haptics : defaults.haptics,
+      roundSeconds: saved.roundSeconds === 60 || saved.roundSeconds === 120 ? saved.roundSeconds : 90,
     }
   } catch {
     return { ...defaults, quality: defaultQuality }

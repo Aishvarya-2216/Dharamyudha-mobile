@@ -38,7 +38,7 @@ if (lankaRules) {
   element('guide-guard').textContent = 'Block'
   element('guide-guard-detail').textContent = 'Move away from your opponent to block.'
   element('guide-combos').textContent = 'Ultimate and combos'
-  element('guide-combos-detail').textContent = 'After a jab lands, tap Punch again for a cross or Kick for a follow-up. Tap Ultimate or press I when the meter is full.'
+  element('guide-combos-detail').textContent = 'After a jab lands, tap Punch again for a cross or Kick for a follow-up. Tap Ultimate or press I when the meter is full. You can queue it during recovery. Once its wind-up commits, low sweeps and enemy ultimates can still interrupt it.'
 }
 const modal = element('modal')
 const header = element('site-header')
@@ -68,6 +68,8 @@ let comingIn = false
 let loadingRequest = 0
 let accumulator = 0
 let contactHold = 0
+let interruptedSign = ''
+let interruptedUntil = 0
 let displayAt = 0
 let chapterComplete = false
 let interruptedWhileLoading = false
@@ -188,6 +190,7 @@ function updateHud(current: Combat) {
   if (lankaRules && current.phase === 'active') {
     const casting = current.fighters.find(fighter => fighter.move?.kind === 'special' && fighter.move.frame < 30)
     if (casting) sign = casting.id === 'rama' ? 'Brahmastra' : 'Lanka’s Wrath'
+    if (current.frame < interruptedUntil) sign = interruptedSign
   }
   if (current.phase === 'ready') sign = current.phaseFrames > 37 ? `Round ${current.round}` : 'Fight'
   if (current.phase === 'round-over') {
@@ -205,6 +208,7 @@ function updateHud(current: Combat) {
     output.dataset.drawCalls = String(renderer.drawCalls)
     output.dataset.rawFps = renderer.fps.toFixed(2)
     output.dataset.renderScale = renderer.resolutionScale.toFixed(2)
+    output.dataset.fighters = JSON.stringify(renderer.fighterPresentation)
     output.dataset.playerX = player.x.toFixed(3)
     output.dataset.targetX = current.fighters[1].x.toFixed(3)
   }
@@ -244,6 +248,10 @@ function tick(seconds: number) {
       renderer.impact(hit)
       audio.hit(hit, settings.sound)
       vibrateHit(hit, settings.haptics)
+      if (hit.interruptedUltimate) {
+        interruptedSign = `${hit.interruptedUltimate === 'rama' ? 'Brahmastra' : 'Lanka’s Wrath'} interrupted`
+        interruptedUntil = current.frame + 45
+      }
     }
     accumulator -= step
     if (current.phase === 'finished') {
@@ -269,7 +277,8 @@ function tick(seconds: number) {
 
 function resetFight() {
   const guard = match?.practiceGuard ?? false
-  match = new Combat(selection, mode, rules)
+  match = new Combat(selection, mode, rules, lankaRules ? settings.roundSeconds : 60)
+  interruptedUntil = 0
   match.practiceGuard = guard
   cpu = new Opponent()
   accumulator = 0
@@ -297,7 +306,7 @@ async function enter(recovering = false) {
   element('loading-detail').textContent = lankaRules && mode === 'practice'
     ? `Loading ${roster[selection].name} and the arena…` : 'Loading the arena and both fighters…'
   showDialog('loading')
-  const next = new Combat(selection, mode, rules)
+  const next = new Combat(selection, mode, rules, lankaRules ? settings.roundSeconds : 60)
   try {
     const { Renderer: GameRenderer } = await import('./render')
     if (request !== loadingRequest) return
@@ -441,6 +450,14 @@ document.addEventListener('keydown', event => {
 })
 
 const quality = element<HTMLSelectElement>('quality')
+const roundDuration = element<HTMLSelectElement>('round-duration')
+element('round-setting').hidden = !lankaRules
+element('round-setting-detail').hidden = !lankaRules
+roundDuration.value = String(settings.roundSeconds)
+roundDuration.addEventListener('change', () => {
+  settings.roundSeconds = Number(roundDuration.value) as 60 | 90 | 120
+  saveSettings(settings)
+})
 const resolution = element<HTMLInputElement>('resolution')
 const sound = element<HTMLInputElement>('sound')
 const fps = element<HTMLInputElement>('show-fps')

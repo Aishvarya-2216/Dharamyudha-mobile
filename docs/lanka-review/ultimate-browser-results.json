@@ -1,0 +1,48 @@
+{
+  "device": "Linux software WebGL, Chromium touch emulation",
+  "attempts": [
+    {
+      "id": "rama",
+      "attempt": 0,
+      "renderedPoses": 6,
+      "animationFrameSpan": 52.3381794477412,
+      "passed": true
+    },
+    {
+      "id": "rama",
+      "attempt": 1,
+      "renderedPoses": 6,
+      "animationFrameSpan": 51.33284980204129,
+      "passed": true
+    },
+    {
+      "id": "rama",
+      "attempt": 2,
+      "renderedPoses": 6,
+      "animationFrameSpan": 51.002527204168466,
+      "passed": true
+    },
+    {
+      "id": "ravana",
+      "attempt": 0,
+      "renderedPoses": 12,
+      "animationFrameSpan": 240.1859169894998,
+      "passed": true
+    },
+    {
+      "id": "ravana",
+      "attempt": 1,
+      "renderedPoses": 11,
+      "animationFrameSpan": 240.1463715336539,
+      "passed": true
+    },
+    {
+      "id": "ravana",
+      "attempt": 2,
+      "renderedPoses": 10,
+      "animationFrameSpan": 234.29364406845787,
+      "passed": true
+    }
+  ],
+  "passed": true
+}
