@@ -90,7 +90,7 @@ export class LankaArena {
     const tex = (name: string, tiling = 1) => {
       const map = new Texture(new URL(name + '.webp', lankaRoot).href, scene)
       map.uScale = map.vScale = tiling
-      map.anisotropicFilteringLevel = 4
+      map.anisotropicFilteringLevel = 8
       return map
     }
     const stone = (name: string, prefix: string, tint: Color3, tiling = 1) => {

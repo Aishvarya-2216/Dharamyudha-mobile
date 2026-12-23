@@ -34,6 +34,7 @@ if (lankaRules) {
   if (ultimate.lastChild) ultimate.lastChild.textContent = 'Ultimate'
   element('player-energy').setAttribute('aria-label', 'Player ultimate meter')
   element('enemy-energy').setAttribute('aria-label', 'Opponent ultimate meter')
+  element('quality-detail').hidden = false
   element('guide-attacks').textContent = 'Punch and kick'
   element('guide-attacks-detail').textContent = 'Tap Punch or Kick for a jab or front kick. Hold toward for a cross or roundhouse, away for a hook or retreating kick, or up for an uppercut or high kick. Down plus Kick sweeps low. Keyboard J or K.'
   element('guide-guard').textContent = 'Block'
@@ -200,7 +201,7 @@ function updateHud(current: Combat) {
   const output = element('fps')
   output.hidden = !settings.fps
   if (settings.fps && renderer) {
-    copy(output, `${Math.round(renderer.fps)} FPS`)
+    copy(output, `${Math.round(renderer.fps)} FPS · ${renderer.renderSize}`)
     output.dataset.drawCalls = String(renderer.drawCalls)
     output.dataset.rawFps = renderer.fps.toFixed(2)
     output.dataset.renderScale = renderer.resolutionScale.toFixed(2)

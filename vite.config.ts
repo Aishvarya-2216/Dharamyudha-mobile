@@ -15,11 +15,14 @@ export default defineConfig({
       const hash = createHash('sha256')
       for (const path of paths) hash.update(readFileSync(resolve('public', path)))
       const built = Object.keys(bundle).filter(path => !path.endsWith('.map'))
+      const battle = bundle['prototype.html']
+      if (battle?.type === 'asset') this.emitFile({ type: 'asset', fileName: 'practice.html', source: battle.source })
       for (const path of built) {
         const file = bundle[path]
         hash.update(file.type === 'chunk' ? file.code : file.source)
       }
       const shell = ['./', './index.html', ...paths.filter(path => !path.startsWith('models/')).map(path => './' + path)]
+      if (battle?.type === 'asset') shell.push('./practice.html')
       const lazy = paths.filter(path => path.startsWith('models/')).map(path => './' + path)
       for (const path of built) {
         if (path === 'index.html') continue

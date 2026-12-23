@@ -104,9 +104,11 @@ export class Renderer {
   private readonly observer: ResizeObserver
   private renderScale = 1
   private scaleLimit = 1
+  private adaptiveResolution = false
   private measuredTime = 0
   private measuredFrames = 0
   private stableSamples = 0
+  private slowSamples = 0
 
   constructor(canvas: HTMLCanvasElement, lanka = false) {
     this.engine = new Engine(canvas, !lanka, { stencil: false, preserveDrawingBuffer: false, doNotHandleContextLost: false })
@@ -297,16 +299,17 @@ export class Renderer {
 
   configure(settings: Settings) {
     const tiers = {
-      low: { ratio: .9, particles: 5, shadow: 0, effects: 2 },
-      medium: { ratio: 1.35, particles: 10, shadow: 512, effects: 3 },
-      high: { ratio: 1.65, particles: 15, shadow: 1024, effects: 5 },
-      ultra: { ratio: 2, particles: 23, shadow: 1536, effects: 6 },
+      low: { ratio: .9, lankaRatio: .95, particles: 5, shadow: 0, effects: 2 },
+      medium: { ratio: 1.35, lankaRatio: 1.35, particles: 10, shadow: 512, effects: 3 },
+      high: { ratio: 1.65, lankaRatio: 1.85, particles: 15, shadow: 1024, effects: 5 },
+      ultra: { ratio: 2, lankaRatio: 3, particles: 23, shadow: 1536, effects: 6 },
     }
     const preset = settings.quality === 'auto' ? 'low' : settings.quality
     const tier = tiers[preset]
-    const ratio = Math.min(window.devicePixelRatio || 1, tier.ratio)
-    this.scaleLimit = (settings.quality === 'auto' ? Math.min(window.devicePixelRatio || 1, 1.25) : ratio) * settings.resolution
-    this.setRenderScale(this.lanka && settings.quality === 'auto' ? Math.min(.79, this.scaleLimit) : this.scaleLimit)
+    const ratio = this.lanka ? (settings.quality === 'auto' ? 1.60 : tier.lankaRatio) : tier.ratio
+    this.scaleLimit = Math.min(window.devicePixelRatio || 1, ratio) * settings.resolution
+    this.adaptiveResolution = Boolean(this.lanka && settings.quality === 'auto')
+    this.setRenderScale(this.adaptiveResolution ? Math.min(1.15, this.scaleLimit) : this.scaleLimit)
     this.particleCount = tier.particles
     this.effectBudget = tier.effects
     this.lanka?.quality(preset)
@@ -327,6 +330,7 @@ export class Renderer {
   get fps() { return this.engine.getFps() }
   get drawCalls() { return this.instrumentation.drawCallsCounter.current }
   get resolutionScale() { return this.renderScale }
+  get renderSize() { return `${this.engine.getRenderWidth()} × ${this.engine.getRenderHeight()}` }
 
   onGraphicsRestored(callback: () => void) {
     this.engine.onContextRestoredObservable.add(callback)
@@ -344,9 +348,11 @@ export class Renderer {
     const fps = this.measuredFrames / this.measuredTime
     this.measuredTime = this.measuredFrames = 0
     this.stableSamples = fps >= 55 ? this.stableSamples + 1 : 0
-    const minimum = Math.min(this.scaleLimit, .58)
-    if (fps < 44 && this.renderScale > minimum) {
-      this.setRenderScale(Math.max(minimum, this.renderScale * (fps < 28 ? .76 : .88)))
+    this.slowSamples = fps < 44 ? this.slowSamples + 1 : 0
+    const minimum = Math.min(this.scaleLimit, 1)
+    if (this.slowSamples >= 2 && this.renderScale > minimum) {
+      this.slowSamples = 0
+      this.setRenderScale(Math.max(minimum, this.renderScale * (fps < 28 ? .86 : .94)))
     } else if (this.stableSamples >= 6 && this.renderScale < this.scaleLimit) {
       this.stableSamples = 0
       this.setRenderScale(Math.min(this.scaleLimit, this.renderScale + .06))
@@ -355,13 +361,13 @@ export class Renderer {
 
   play(callback: (seconds: number) => void) {
     this.stop()
-    this.measuredTime = this.measuredFrames = this.stableSamples = 0
+    this.measuredTime = this.measuredFrames = this.stableSamples = this.slowSamples = 0
     let lastFrame: number | undefined
     this.engine.runRenderLoop(() => {
       const now = performance.now()
       const elapsed = lastFrame === undefined ? 0 : (now - lastFrame) / 1000
       lastFrame = now
-      if (this.lanka && elapsed > 0) this.adjustRenderScale(Math.min(1, elapsed))
+      if (this.adaptiveResolution && elapsed > 0) this.adjustRenderScale(elapsed)
       callback(Math.min(this.lanka ? .15 : .1, elapsed))
     })
   }

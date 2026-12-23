@@ -42,8 +42,11 @@ try {
   await page.waitForFunction(() => parseInt(document.querySelector('#fps').textContent, 10) > 0, null, { timeout: 60000 })
   results.firstFrameHudMs = Date.now() - started
   assert.equal(await page.locator('#quality').inputValue(), 'auto')
-  await page.waitForFunction(() => Number(document.querySelector('#fps').dataset.renderScale) <= .79)
+  await page.waitForFunction(() => Number(document.querySelector('#fps').dataset.renderScale) === 1,
+    null, { timeout: 30000 })
   results.autoRenderScale = Number(await fps.getAttribute('data-render-scale'))
+  results.autoCanvasSize = await page.locator('#arena').evaluate(canvas => [canvas.width, canvas.height])
+  assert.deepEqual(results.autoCanvasSize, [874, 402])
   assert.deepEqual(await actions.evaluateAll(buttons => buttons.map(button => button.dataset.action).sort()),
     ['kick', 'punch', 'special'])
   assert.equal(await page.locator('#player-name').textContent(), 'Rama')
@@ -123,10 +126,12 @@ try {
   await pause.tap()
   await page.locator('#pause-view').getByRole('button', { name: 'Settings' }).tap()
   await page.locator('#settings-view').waitFor({ state: 'visible' })
-  for (const quality of ['low', 'medium', 'high', 'ultra']) {
+  for (const [quality, scale] of [['low', .76], ['medium', 1.08], ['high', 1.48], ['ultra', 2.4]]) {
     await page.locator('#quality').selectOption(quality)
     await page.locator('#settings-view').getByRole('button', { name: 'Back' }).tap()
     await page.locator('#resume').tap()
+    await page.waitForFunction(expected => Number(document.querySelector('#fps').dataset.renderScale) === expected,
+      scale, { timeout: 30000 })
     const samples = []
     for (let i = 0; i < 5; i++) {
       await page.waitForTimeout(950)
@@ -135,7 +140,9 @@ try {
         draws: Number(await fps.getAttribute('data-draw-calls')),
       })
     }
-    results.presets.push({ quality, medianFps: median(samples.map(sample => sample.fps)), drawCalls: median(samples.map(sample => sample.draws)) })
+    const renderScale = Number(await fps.getAttribute('data-render-scale'))
+    assert.equal(renderScale, scale, `${quality} should keep its selected render scale`)
+    results.presets.push({ quality, renderScale, medianFps: median(samples.map(sample => sample.fps)), drawCalls: median(samples.map(sample => sample.draws)) })
     if (quality === 'ultra') await page.screenshot({ path: join(output, 'court-ultra.png'), scale: 'css' })
     await pause.tap()
     await page.locator('#pause-view').getByRole('button', { name: 'Settings' }).tap()

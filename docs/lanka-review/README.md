@@ -68,6 +68,12 @@ All 18 automated tests and the production browser regression passed. In the 3× 
 
 [Arena screenshot](court-directional.webp) · [Brahmastra screenshot](brahmastra-directional.webp)
 
+## Render clarity update
+
+On a 3× mobile display at the default preset resolution, Auto now keeps the 3D canvas at or above the layout dimensions while using the low effects budget. Previously it could settle at 58% in each dimension. Smaller devices or a lower selected resolution can still cap the canvas below that floor. The four manual presets now hold their selected dimensions. The FPS display includes the live buffer dimensions, and `/practice.html` is a new entry for clients with the earlier practice page cached. Physical iPhone 17 frame pacing remains unverified.
+
+[Updated arena render](court-sharp.webp) · [Browser regression results](render-clarity-browser-results.json)
+
 ## Reproduce
 
 ```sh
