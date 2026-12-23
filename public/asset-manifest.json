@@ -5,7 +5,7 @@
     "Ravana",
     "Court of Lanka"
   ],
-  "productionBytes": 44841871,
+  "productionBytes": 44853149,
   "publicReleaseBlockedBy": [
     "User-supplied GLB, weapon and animation redistribution licenses"
   ],
@@ -336,6 +336,24 @@
       "sha256": "a79a9e297790e6126b78d41015a3045cda3f1863b421c88321d2442ed6f9032e",
       "source": "https://kenney.nl/assets/particle-pack",
       "license": "CC0-1.0",
+      "releaseStatus": "commercial-compatible",
+      "production": true
+    },
+    {
+      "path": "licenses/ASSET_LICENSES.md",
+      "bytes": 6896,
+      "sha256": "d224a7a801af20a793bbc9f7bbbafd37120c21ab425bd76283828f0d007352aa",
+      "source": "Project-authored asset",
+      "license": "Project art; see ASSET_LICENSES.md",
+      "releaseStatus": "project",
+      "production": true
+    },
+    {
+      "path": "licenses/Cinzel-OFL.txt",
+      "bytes": 4382,
+      "sha256": "f5a242cf68ad6ebd0603b3359a74c593ca080318a681035be5296ba2c6b04ae6",
+      "source": "https://fonts.google.com/specimen/Cinzel",
+      "license": "OFL-1.1",
       "releaseStatus": "commercial-compatible",
       "production": true
     },

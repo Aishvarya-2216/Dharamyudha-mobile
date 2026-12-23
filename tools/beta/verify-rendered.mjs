@@ -8,7 +8,7 @@ const errors = []
 page.on('pageerror', error => errors.push(error.message))
 const session = await page.context().newCDPSession(page)
 try {
- await page.goto('http://127.0.0.1:3000/tools/beta/rendered-harness.html')
+ await page.goto('http://127.0.0.1:3001/tools/beta/rendered-harness.html')
  await page.locator('#start').click()
  let collected=0
  const heaps=[]
@@ -26,7 +26,6 @@ try {
  await session.send('HeapProfiler.collectGarbage')
  report.heapAfterDisposal=await page.evaluate(()=>performance.memory?.usedJSHeapSize)
  report.passed&&=report.matches.length===50&&report.errors.length===0&&report.retainedHeapGrowthBytes<50*1024*1024
- await page.screenshot({path:output+'/final.png'})
  await writeFile(output+'/results.json',JSON.stringify(report,null,2)+'\n')
  console.log(JSON.stringify({passed:report.passed,completed:report.matches.length,errors:report.errors,heapGrowth:report.retainedHeapGrowthBytes,audio:report.audio}))
  if(!report.passed)process.exitCode=1

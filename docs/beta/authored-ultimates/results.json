@@ -1,0 +1,67 @@
+{
+  "kind": "fixed-step rendered ultimate verification; not real-time performance",
+  "attempts": [
+    {
+      "id": "rama",
+      "attempt": 0,
+      "renderedPoses": 55,
+      "animationFrameSpan": 62.10064840009136,
+      "projectileFrames": 2,
+      "opponentHealth": 77,
+      "weaponHiddenAfterRecovery": true,
+      "passed": true
+    },
+    {
+      "id": "rama",
+      "attempt": 1,
+      "renderedPoses": 55,
+      "animationFrameSpan": 62.10064840009136,
+      "projectileFrames": 2,
+      "opponentHealth": 77,
+      "weaponHiddenAfterRecovery": true,
+      "passed": true
+    },
+    {
+      "id": "rama",
+      "attempt": 2,
+      "renderedPoses": 55,
+      "animationFrameSpan": 62.10064840009136,
+      "projectileFrames": 2,
+      "opponentHealth": 77,
+      "weaponHiddenAfterRecovery": true,
+      "passed": true
+    },
+    {
+      "id": "ravana",
+      "attempt": 0,
+      "renderedPoses": 92,
+      "animationFrameSpan": 263.87364504120563,
+      "projectileFrames": 0,
+      "opponentHealth": 69,
+      "weaponHiddenAfterRecovery": true,
+      "passed": true
+    },
+    {
+      "id": "ravana",
+      "attempt": 1,
+      "renderedPoses": 92,
+      "animationFrameSpan": 263.87364504120563,
+      "projectileFrames": 0,
+      "opponentHealth": 69,
+      "weaponHiddenAfterRecovery": true,
+      "passed": true
+    },
+    {
+      "id": "ravana",
+      "attempt": 2,
+      "renderedPoses": 92,
+      "animationFrameSpan": 263.87364504120563,
+      "projectileFrames": 0,
+      "opponentHealth": 69,
+      "weaponHiddenAfterRecovery": true,
+      "passed": true
+    }
+  ],
+  "errors": [],
+  "passed": true
+}

@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto'
 
 export default defineConfig({
   base: './',
+  server: { hmr: process.env.BETA_QA === '1' ? false : undefined },
   build: { rolldownOptions: { input: { review: resolve('index.html'), battle: resolve('prototype.html') } } },
   plugins: [{
     name: 'offline-build',
@@ -17,9 +18,9 @@ export default defineConfig({
     generateBundle(_, bundle) {
       const paths = ['manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable.png', 'icons/apple-touch-icon.png']
       const sourceOnly = new Set(['models/lanka/Rama_Kodanda_Arrow_Mobile.glb', 'models/lanka/Ravana_TenHeads_Sword_Mobile.glb'])
-      for (const directory of ['models', 'audio', 'decoders']) {
+      for (const directory of ['models', 'audio', 'decoders', 'licenses']) {
         paths.push(...readdirSync('public/' + directory, { recursive: true }).map(String)
-          .filter(name => /\.(glb|hdr|json|webp|png|mp3|js|wasm)$/.test(name))
+          .filter(name => /\.(glb|hdr|json|webp|png|mp3|js|wasm|md|txt)$/.test(name))
           .map(name => directory + '/' + name).filter(name => !sourceOnly.has(name)))
       }
       paths.push('asset-manifest.json')

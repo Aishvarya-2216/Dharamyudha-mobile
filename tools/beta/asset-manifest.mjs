@@ -1,5 +1,8 @@
-import { readdir, readFile, writeFile, stat } from 'node:fs/promises'
+import { readdir, readFile, writeFile, stat, mkdir, cp } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
+await mkdir('public/licenses', { recursive: true })
+await cp('ASSET_LICENSES.md', 'public/licenses/ASSET_LICENSES.md')
+await cp('src/assets/Cinzel-OFL.txt', 'public/licenses/Cinzel-OFL.txt')
 const sounds = JSON.parse(await readFile('docs/beta/audio-manifest.json', 'utf8'))
 const optimizations = JSON.parse(await readFile('docs/beta/asset-optimization.json', 'utf8'))
 const sourceOnly = /(?:Rama_Kodanda_Arrow_Mobile|Ravana_TenHeads_Sword_Mobile)\.glb$/
@@ -17,6 +20,7 @@ for (const file of await readdir('public', { recursive: true })) {
   if (/hit-star|hit-spark|weapon-slash/.test(file)) { source = 'https://kenney.nl/assets/particle-pack'; license = 'CC0-1.0'; releaseStatus = 'commercial-compatible' }
   if (file.startsWith('decoders/')) { source = 'https://github.com/BabylonJS/Babylon.js'; license = 'Apache-2.0; zstd BSD-3-Clause; bundled notices'; releaseStatus = 'commercial-compatible' }
   if (sound) { source = sound.source; license = sound.license; releaseStatus = 'commercial-compatible' }
+  if (file.endsWith('Cinzel-OFL.txt')) { source = 'https://fonts.google.com/specimen/Cinzel'; license = 'OFL-1.1'; releaseStatus = 'commercial-compatible' }
   if (file.endsWith('rama-review.glb')) { source = 'MakeHuman / MPFB CC0 body + project costume; ASSET_LICENSES.md'; license = 'CC0-1.0 + project art' }
   const optimization = optimizations.find(item => item.output === 'public/' + file)
   assets.push({ path: file, bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'), source, license, releaseStatus,

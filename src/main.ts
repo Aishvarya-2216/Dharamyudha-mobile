@@ -259,9 +259,9 @@ function tick(seconds: number) {
       results(current)
       return
     }
-    if (lankaRules && current.events.some(hit => hit.strike !== 'special')) {
+    if (lankaRules && current.events.length) {
       // Show the authored contact pose before a slow render frame skips into recovery.
-      clock.hold(2 / HZ)
+      clock.hold(current.events.some(hit => hit.strike === 'special') ? 4 / HZ : 2 / HZ)
       displayAt = current.frame
       break
     }

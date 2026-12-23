@@ -1,0 +1,11 @@
+{
+  "renderer": "Linux Chromium, SwiftShader software WebGL 2",
+  "viewport": [
+    640,
+    360
+  ],
+  "cpuHitRama": 38,
+  "duelDrawCalls": 17,
+  "swordHitTarget": 69,
+  "passed": true
+}
