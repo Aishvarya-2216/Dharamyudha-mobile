@@ -1,0 +1,56 @@
+name: Verify and deploy Dharmayudha
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check whether GitHub Pages is enabled
+        uses: actions/configure-pages@v5
+        id: pages
+        continue-on-error: true
+      - name: Deploy to GitHub Pages
+        uses: actions/deploy-pages@v4
+        id: deployment
+        if: steps.pages.outcome == 'success'
+      - name: Report unavailable Pages deployment
+        if: steps.pages.outcome != 'success'
+        run: |
+          echo "::warning::GitHub Pages is unavailable. The verified Pages artifact can be downloaded from this run."
+          echo "GitHub Pages is unavailable for this repository. Enable **GitHub Actions** under **Settings → Pages** if your account and repository visibility support Pages." >> "$GITHUB_STEP_SUMMARY"

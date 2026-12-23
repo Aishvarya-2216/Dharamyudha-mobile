@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#100f0c">
+  <meta name="description" content="A 2.5D fighting game inspired by the Ramayana. Face off as Rama or Ravana in the Court of Lanka.">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <title>Dharmayudha</title>
+</head>
+<body>
+  <main id="app">
+    <div class="backdrop" aria-hidden="true"></div>
+    <div class="frame" aria-hidden="true"></div>
+    <header id="site-header">
+      <div class="brand"><span class="sigil" aria-hidden="true">◇</span> DHARMAYUDHA</div>
+      <nav aria-label="Game menus">
+        <button class="quiet" data-nav="guide">Controls</button>
+        <button class="quiet" data-nav="settings">Settings</button>
+      </nav>
+    </header>
+
+    <section id="home" class="screen home" aria-labelledby="game-title">
+      <div class="hero">
+        <div class="eyebrow"><span></span> RAMAYANA-INSPIRED COMBAT</div>
+        <h1 id="game-title">Dharma<span>yudha</span></h1>
+        <div class="hero-rule" aria-hidden="true"><i></i><b>◇</b><i></i></div>
+        <p>Rama and Ravana face each other at the gates of Lanka.</p>
+        <div class="home-actions">
+          <button class="primary" data-mode="fight"><span>Fight vs. CPU</span><span aria-hidden="true">→</span></button>
+          <button class="secondary" data-mode="practice"><span>Practice</span><span aria-hidden="true">→</span></button>
+          <button class="secondary" data-nav="story"><span>Story</span><span aria-hidden="true">→</span></button>
+        </div>
+      </div>
+      <footer><span>◆ &nbsp; COURT OF LANKA</span><span>PHASE 1 · PLAYABLE PROTOTYPE</span></footer>
+    </section>
+
+    <section id="select" class="screen select" hidden aria-labelledby="select-title">
+      <div class="select-heading">
+        <button class="quiet back" data-nav="home">← Main menu</button>
+        <p id="select-mode" class="eyebrow"></p>
+        <h2 id="select-title">Choose your fighter</h2>
+      </div>
+      <div class="roster" role="group" aria-label="Fighter">
+        <button class="fighter-card rama" data-fighter="rama" aria-pressed="true">
+          <span class="fighter-info"><strong>Rama</strong><span>Prince of Ayodhya</span></span>
+        </button>
+        <button class="fighter-card ravana" data-fighter="ravana" aria-pressed="false">
+          <span class="fighter-info"><strong>Ravana</strong><span>King of Lanka</span></span>
+        </button>
+      </div>
+      <div class="select-detail">
+        <div><p id="fighter-description"></p><small id="fighter-gear"></small></div>
+        <button id="enter-arena" class="primary">Enter the arena <span aria-hidden="true">→</span></button>
+      </div>
+    </section>
+
+    <section id="story" class="screen story" hidden aria-labelledby="story-title">
+      <div class="story-chapter">
+        <button class="quiet" data-nav="home">← Main menu</button>
+        <p class="eyebrow">CHAPTER 1</p>
+        <h2 id="story-title">The Duel at Lanka</h2>
+        <p>In the Yuddha Kanda of the Ramayana, Rama confronts Ravana in Lanka. In this playable adaptation, defeat Ravana as Rama in a best-of-three duel.</p>
+        <p id="story-progress" role="status"></p>
+        <div class="story-actions">
+          <button class="primary" id="start-story">Begin chapter <span aria-hidden="true">→</span></button>
+          <button class="secondary" id="story-offline" hidden>Save for offline</button>
+        </div>
+        <p id="offline-status" role="status" hidden></p>
+      </div>
+    </section>
+
+    <section id="battle" class="battle" hidden aria-label="Court of Lanka combat">
+      <canvas id="arena" aria-label="3D combat view"></canvas>
+      <div class="vignette" aria-hidden="true"></div>
+      <div id="hud" class="hud" hidden>
+        <div class="fighter-hud player">
+          <div class="hud-name"><strong id="player-name"></strong><span>YOU</span></div>
+          <div class="health" id="player-health" role="meter" aria-label="Player health" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+          <div class="energy" id="player-energy" role="meter" aria-label="Player energy" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+          <div class="pips" id="player-wins" aria-label="Player round wins"><i></i><i></i></div>
+        </div>
+        <div class="timer"><span id="round-label">ROUND 1</span><strong id="clock">60</strong></div>
+        <div class="fighter-hud enemy">
+          <div class="hud-name"><strong id="enemy-name"></strong><span id="enemy-role">CPU</span></div>
+          <div class="health" id="enemy-health" role="meter" aria-label="Opponent health" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+          <div class="energy" id="enemy-energy" role="meter" aria-label="Opponent energy" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+          <div class="pips" id="enemy-wins" aria-label="Opponent round wins"><i></i><i></i></div>
+        </div>
+      </div>
+      <div class="battle-top">
+        <button class="quiet" id="pause-button" aria-label="Pause"> <span>Pause</span></button>
+        <output id="fps" hidden></output>
+      </div>
+      <div id="announcement" class="announcement" aria-live="polite"></div>
+      <div id="combo" class="combo" aria-live="polite"></div>
+      <div id="touch-ui" class="touch-ui" hidden>
+        <div class="joystick" id="joystick" aria-label="Move left or right. Swipe up to jump or down to crouch.">
+          <span class="stick-direction up">▲</span><span class="stick-direction right">▶</span>
+          <span class="stick-direction down">▼</span><span class="stick-direction left">◀</span>
+          <span class="stick-thumb"></span>
+        </div>
+        <div id="actions" class="combat-actions" aria-label="Combat buttons">
+          <button data-action="dodge"><strong aria-hidden="true">↝</strong>Dodge</button>
+          <button data-action="special" id="special"><strong aria-hidden="true">✦</strong>Special</button>
+          <button data-action="weapon"><strong aria-hidden="true">⌁</strong>Weapon</button>
+          <button data-action="block"><strong aria-hidden="true">◈</strong>Block</button>
+          <button data-action="kick"><strong aria-hidden="true">↟</strong>Kick</button>
+          <button data-action="punch"><strong aria-hidden="true">✧</strong>Punch</button>
+        </div>
+      </div>
+      <div id="practice-tools" class="practice-tools" hidden>
+        <button class="quiet" id="dummy-guard" aria-pressed="false">Dummy guard off</button>
+        <button class="quiet" id="reset-practice">Reset</button>
+      </div>
+      <p class="rotate">Rotate to landscape for more room.</p>
+    </section>
+
+    <section id="modal" class="modal" role="dialog" aria-modal="true" aria-label="Game menu" hidden>
+      <div class="panel">
+        <div id="loading-view" hidden>
+          <p class="eyebrow">COURT OF LANKA</p>
+          <h2 id="loading-title">Preparing the arena</h2>
+          <p id="loading-detail" role="status">Loading the arena and both fighters…</p>
+          <button class="secondary" id="loading-back">Back to fighters</button>
+        </div>
+        <div id="pause-view" hidden>
+          <h2>Paused</h2>
+          <p id="graphics-status" role="status" hidden></p>
+          <div class="panel-actions">
+            <button class="primary" id="resume">Resume</button>
+            <button class="secondary" id="reload-arena" hidden>Reload arena</button>
+            <button class="secondary" data-nav="settings">Settings</button>
+            <button class="secondary" data-nav="guide">Controls</button>
+            <button class="quiet" data-nav="home">Exit to main menu</button>
+          </div>
+        </div>
+        <div id="results-view" hidden>
+          <p class="eyebrow" id="result-score"></p>
+          <h2 id="result-title">Victory</h2>
+          <p id="result-detail"></p>
+          <div class="panel-actions">
+            <button class="primary" id="rematch">Rematch</button>
+            <button class="secondary" id="result-other" data-nav="select">Change fighter</button>
+            <button class="quiet" data-nav="home">Main menu</button>
+          </div>
+        </div>
+        <div id="settings-view" hidden>
+          <h2>Settings</h2>
+          <div class="settings-list">
+            <label>Graphics quality <select id="quality"><option value="auto">Auto</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
+            <label for="resolution">Preset resolution <output id="resolution-value" for="resolution"></output></label>
+            <input id="resolution" type="range" min="55" max="100" step="5">
+            <label>Combat sound <input id="sound" type="checkbox"></label>
+            <label>Show FPS and render size <input id="show-fps" type="checkbox"></label>
+            <label id="haptics-setting" hidden>Combat haptics <input id="haptics" type="checkbox"></label>
+          </div>
+          <p id="quality-detail" hidden>Auto adjusts resolution while you play. Low, Medium, High, and Ultra keep their selected resolution.</p>
+          <button class="secondary" data-close>Back</button>
+        </div>
+        <div id="guide-view" hidden>
+          <h2>Controls</h2>
+          <dl class="guide-list">
+            <dt>Move, jump and crouch</dt><dd>Drag the left stick. Keyboard <kbd>WASD</kbd> or <kbd>↑↓←→</kbd>.</dd>
+            <dt id="guide-attacks">Punch, kick and weapon</dt><dd id="guide-attacks-detail">Tap the attack buttons or use <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd>.</dd>
+            <dt>Heavy attack</dt><dd>Hold crouch and press Kick.</dd>
+            <dt id="guide-guard">Block and dodge</dt><dd id="guide-guard-detail">Hold Block or <kbd>U</kbd>. Tap Dodge or <kbd>Space</kbd>.</dd>
+            <dt id="guide-combos">Special and combos</dt><dd id="guide-combos-detail">Special or <kbd>I</kbd> spends 45 energy. On a hit, link Punch → Kick → Weapon.</dd>
+          </dl>
+          <button class="secondary" data-close>Back</button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
