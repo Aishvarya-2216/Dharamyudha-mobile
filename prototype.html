@@ -150,11 +150,13 @@
         <div id="settings-view" hidden>
           <h2>Settings</h2>
           <div class="settings-list">
+            <label>CPU difficulty <select id="difficulty"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label>
             <label id="round-setting">Round duration <select id="round-duration"><option value="60">60 seconds</option><option value="90">90 seconds</option><option value="120">120 seconds</option></select></label>
             <label>Graphics quality <select id="quality"><option value="auto">Auto</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
             <label for="resolution">Preset resolution <output id="resolution-value" for="resolution"></output></label>
             <input id="resolution" type="range" min="55" max="100" step="5">
             <label>Combat sound <input id="sound" type="checkbox"></label>
+            <label>Effects volume <input id="effects-volume" type="range" min="0" max="100" step="5"></label>
             <label>Show FPS and render size <input id="show-fps" type="checkbox"></label>
             <label id="haptics-setting" hidden>Combat haptics <input id="haptics" type="checkbox"></label>
           </div>

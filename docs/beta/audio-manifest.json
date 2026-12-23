@@ -1,0 +1,102 @@
+[
+  {
+    "path": "audio/combat/impact-1.mp3",
+    "source": "https://opengameart.org/content/100-cc0-sfx",
+    "sourceFile": "hit_01.ogg",
+    "author": "rubberduck",
+    "license": "CC0-1.0",
+    "bytes": 3380,
+    "sha256": "6768e876099fc7551467c6c987e85246f00aed418284f792989520fde8607815",
+    "processing": "mono 44.1 kHz MP3, -20 LUFS / -3 dBTP; FFmpeg"
+  },
+  {
+    "path": "audio/combat/impact-2.mp3",
+    "source": "https://opengameart.org/content/100-cc0-sfx",
+    "sourceFile": "hit_02.ogg",
+    "author": "rubberduck",
+    "license": "CC0-1.0",
+    "bytes": 3846,
+    "sha256": "799b2200f96676ac06daf42a38802ee7661639d6a6dd68eae9c346d0a9d33840",
+    "processing": "mono 44.1 kHz MP3, -20 LUFS / -3 dBTP; FFmpeg"
+  },
+  {
+    "path": "audio/combat/impact-3.mp3",
+    "source": "https://opengameart.org/content/100-cc0-sfx",
+    "sourceFile": "hit_03.ogg",
+    "author": "rubberduck",
+    "license": "CC0-1.0",
+    "bytes": 4653,
+    "sha256": "1825586fea0e13bc0fa446c4c6ded1593cbdd367215f84b1be4ef4e81c1f46ab",
+    "processing": "mono 44.1 kHz MP3, -20 LUFS / -3 dBTP; FFmpeg"
+  },
+  {
+    "path": "audio/combat/block.mp3",
+    "source": "https://opengameart.org/content/100-cc0-sfx",
+    "sourceFile": "hit_04.ogg",
+    "author": "rubberduck",
+    "license": "CC0-1.0",
+    "bytes": 4887,
+    "sha256": "f02797bbd2b6afc836450919f56ae028f9221854bd4a0a8cdf0093b2af8efd9c",
+    "processing": "mono 44.1 kHz MP3, -20 LUFS / -3 dBTP; FFmpeg"
+  },
+  {
+    "path": "audio/combat/round.mp3",
+    "source": "https://opengameart.org/content/100-cc0-sfx",
+    "sourceFile": "gong_01.ogg",
+    "author": "rubberduck",
+    "license": "CC0-1.0",
+    "bytes": 12670,
+    "sha256": "783944b482326ba5dafbd5e533e3f57ed185c9dfdf28e832e295e25fdf1cbc6f",
+    "processing": "mono 44.1 kHz MP3, -20 LUFS / -3 dBTP; FFmpeg"
+  },
+  {
+    "path": "audio/combat/victory.mp3",
+    "source": "https://opengameart.org/content/100-cc0-sfx",
+    "sourceFile": "gong_02.ogg",
+    "author": "rubberduck",
+    "license": "CC0-1.0",
+    "bytes": 10379,
+    "sha256": "dc3235680de2621f745dea811848bf26c564407a5e7a52acfeae1fa906126001",
+    "processing": "mono 44.1 kHz MP3, -20 LUFS / -3 dBTP; FFmpeg"
+  },
+  {
+    "path": "audio/combat/swing-1.mp3",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "sourceFile": "RPG Sound Pack/battle/swing.wav",
+    "author": "artisticdude",
+    "license": "CC0-1.0",
+    "bytes": 3608,
+    "sha256": "f6aec15246596e8d00952a05ec084a75703b0e6e85029ac780c1c8850c9b472b",
+    "processing": "mono 44.1 kHz MP3, -20 LUFS / -3 dBTP; FFmpeg"
+  },
+  {
+    "path": "audio/combat/swing-2.mp3",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "sourceFile": "RPG Sound Pack/battle/swing2.wav",
+    "author": "artisticdude",
+    "license": "CC0-1.0",
+    "bytes": 2799,
+    "sha256": "ea6d9cedb8dd9d85419720e6e761fd5ebcd40a973fe7eb170e338fd0196742c1",
+    "processing": "mono 44.1 kHz MP3, -20 LUFS / -3 dBTP; FFmpeg"
+  },
+  {
+    "path": "audio/combat/sword.mp3",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "sourceFile": "RPG Sound Pack/battle/sword-unsheathe.wav",
+    "author": "artisticdude",
+    "license": "CC0-1.0",
+    "bytes": 6916,
+    "sha256": "1cbb865483ab1cc909adb39a93ccdf2b880b28d506b29f6f14dfa9074b6c5f25",
+    "processing": "mono 44.1 kHz MP3, -20 LUFS / -3 dBTP; FFmpeg"
+  },
+  {
+    "path": "audio/combat/cloth.mp3",
+    "source": "https://opengameart.org/content/rpg-sound-pack",
+    "sourceFile": "RPG Sound Pack/inventory/cloth.wav",
+    "author": "artisticdude",
+    "license": "CC0-1.0",
+    "bytes": 5745,
+    "sha256": "2213384a4ab69afcf0c96873a64cec1c6cd779f2fb1336c268af4d94739680cc",
+    "processing": "mono 44.1 kHz MP3, -20 LUFS / -3 dBTP; FFmpeg"
+  }
+]

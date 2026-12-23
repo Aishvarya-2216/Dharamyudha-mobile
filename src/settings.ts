@@ -7,8 +7,12 @@ export interface Settings {
   fps: boolean
   haptics: boolean
   roundSeconds: 60 | 90 | 120
+  difficulty: 'easy' | 'normal' | 'hard'
+  musicVolume: number
+  effectsVolume: number
 }
-const defaults: Settings = { quality: 'medium', resolution: .8, sound: true, fps: false, haptics: true, roundSeconds: 90 }
+const defaults: Settings = { quality: 'medium', resolution: .8, sound: true, fps: false, haptics: true, roundSeconds: 90,
+  difficulty: 'normal', musicVolume: .30, effectsVolume: .75 }
 
 export function readSettings(defaultQuality: QualityPreference = defaults.quality): Settings {
   try {
@@ -21,6 +25,9 @@ export function readSettings(defaultQuality: QualityPreference = defaults.qualit
       fps: typeof saved.fps === 'boolean' ? saved.fps : defaults.fps,
       haptics: typeof saved.haptics === 'boolean' ? saved.haptics : defaults.haptics,
       roundSeconds: saved.roundSeconds === 60 || saved.roundSeconds === 120 ? saved.roundSeconds : 90,
+      difficulty: saved.difficulty === 'easy' || saved.difficulty === 'hard' ? saved.difficulty : 'normal',
+      musicVolume: typeof saved.musicVolume === 'number' && Number.isFinite(saved.musicVolume) ? Math.max(0, Math.min(1, saved.musicVolume)) : defaults.musicVolume,
+      effectsVolume: typeof saved.effectsVolume === 'number' && Number.isFinite(saved.effectsVolume) ? Math.max(0, Math.min(1, saved.effectsVolume)) : defaults.effectsVolume,
     }
   } catch {
     return { ...defaults, quality: defaultQuality }

@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync, readFileSync, rmSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createHash } from 'node:crypto'
 
@@ -9,9 +9,20 @@ export default defineConfig({
   plugins: [{
     name: 'offline-build',
     enforce: 'post',
+    writeBundle() {
+      // Keep supplied masters in source control, outside the optimized production bundle.
+      for (const file of ['Rama_Kodanda_Arrow_Mobile.glb', 'Ravana_TenHeads_Sword_Mobile.glb'])
+        rmSync(resolve('dist/models/lanka', file), { force: true })
+    },
     generateBundle(_, bundle) {
       const paths = ['manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable.png', 'icons/apple-touch-icon.png']
-      paths.push(...readdirSync('public/models', { recursive: true }).map(String).filter(name => /\.(glb|hdr|json|webp|png)$/.test(name)).map(name => 'models/' + name))
+      const sourceOnly = new Set(['models/lanka/Rama_Kodanda_Arrow_Mobile.glb', 'models/lanka/Ravana_TenHeads_Sword_Mobile.glb'])
+      for (const directory of ['models', 'audio', 'decoders']) {
+        paths.push(...readdirSync('public/' + directory, { recursive: true }).map(String)
+          .filter(name => /\.(glb|hdr|json|webp|png|mp3|js|wasm)$/.test(name))
+          .map(name => directory + '/' + name).filter(name => !sourceOnly.has(name)))
+      }
+      paths.push('asset-manifest.json')
       const hash = createHash('sha256')
       for (const path of paths) hash.update(readFileSync(resolve('public', path)))
       const built = Object.keys(bundle).filter(path => !path.endsWith('.map'))
@@ -21,9 +32,9 @@ export default defineConfig({
         const file = bundle[path]
         hash.update(file.type === 'chunk' ? file.code : file.source)
       }
-      const shell = ['./', './index.html', ...paths.filter(path => !path.startsWith('models/')).map(path => './' + path)]
+      const shell = ['./', './index.html', ...paths.filter(path => ! /^(models|audio|decoders)\//.test(path)).map(path => './' + path)]
       if (battle?.type === 'asset') shell.push('./practice.html')
-      const lazy = paths.filter(path => path.startsWith('models/')).map(path => './' + path)
+      const lazy = paths.filter(path => /^(models|audio|decoders)\//.test(path)).map(path => './' + path)
       for (const path of built) {
         if (path === 'index.html') continue
         const file = bundle[path]

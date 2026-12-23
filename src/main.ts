@@ -1,3 +1,5 @@
+import { ultimatePresentationBoundary } from './attack-pose'
+import { FixedClock } from './fixed-clock'
 import './style.css'
 import { Combat, HZ, type Mode, type Fighter } from './combat'
 import { Controls } from './controls'
@@ -66,8 +68,8 @@ let match: Combat | null = null
 let cpu = new Opponent()
 let comingIn = false
 let loadingRequest = 0
-let accumulator = 0
-let contactHold = 0
+const clock = new FixedClock(HZ)
+
 let interruptedSign = ''
 let interruptedUntil = 0
 let displayAt = 0
@@ -89,8 +91,7 @@ function showDialog(next: Dialog | null) {
   dialog = next
   controls.enable(!next && screen === 'battle')
   if (screen === 'battle' && next) {
-    accumulator = 0
-    contactHold = 0
+    clock.reset()
     renderer?.stop()
     if (next !== 'loading') audio.suspend()
   } else if (screen === 'battle' && renderer && match) {
@@ -238,12 +239,11 @@ function results(current: Combat) {
 function tick(seconds: number) {
   if (!renderer || !match || dialog) return
   const current = match
-  const held = Math.min(seconds, contactHold)
-  contactHold -= held
-  accumulator += seconds - held
-  const step = 1 / HZ
-  while (accumulator >= step) {
+  clock.add(seconds)
+  let catchUp = 0
+  while (catchUp++ < 120 && clock.step()) {
     current.step(controls.read(), cpu.input(current))
+    audio.observe(current, settings.sound)
     for (const hit of current.events) {
       renderer.impact(hit)
       audio.hit(hit, settings.sound)
@@ -253,7 +253,6 @@ function tick(seconds: number) {
         interruptedUntil = current.frame + 45
       }
     }
-    accumulator -= step
     if (current.phase === 'finished') {
       updateHud(current)
       renderer.draw(current, seconds)
@@ -262,8 +261,12 @@ function tick(seconds: number) {
     }
     if (lankaRules && current.events.some(hit => hit.strike !== 'special')) {
       // Show the authored contact pose before a slow render frame skips into recovery.
-      contactHold = 2 / HZ
-      accumulator = 0
+      clock.hold(2 / HZ)
+      displayAt = current.frame
+      break
+    }
+    if (lankaRules && current.fighters.some(ultimatePresentationBoundary)) {
+      // Preserve pending simulation time while showing the important ultimate poses.
       displayAt = current.frame
       break
     }
@@ -280,9 +283,8 @@ function resetFight() {
   match = new Combat(selection, mode, rules, lankaRules ? settings.roundSeconds : 60)
   interruptedUntil = 0
   match.practiceGuard = guard
-  cpu = new Opponent()
-  accumulator = 0
-  contactHold = 0
+  cpu = new Opponent(settings.difficulty)
+  clock.reset()
   displayAt = 0
   prepareHud()
 }
@@ -450,6 +452,13 @@ document.addEventListener('keydown', event => {
 })
 
 const quality = element<HTMLSelectElement>('quality')
+const difficulty = element<HTMLSelectElement>('difficulty')
+difficulty.value = settings.difficulty
+difficulty.addEventListener('change', () => {
+  settings.difficulty = difficulty.value as 'easy' | 'normal' | 'hard'
+  cpu = new Opponent(settings.difficulty)
+  saveSettings(settings)
+})
 const roundDuration = element<HTMLSelectElement>('round-duration')
 element('round-setting').hidden = !lankaRules
 element('round-setting-detail').hidden = !lankaRules
@@ -460,6 +469,14 @@ roundDuration.addEventListener('change', () => {
 })
 const resolution = element<HTMLInputElement>('resolution')
 const sound = element<HTMLInputElement>('sound')
+const effectsVolume = element<HTMLInputElement>('effects-volume')
+effectsVolume.value = String(Math.round(settings.effectsVolume * 100))
+audio.mix(settings.effectsVolume)
+effectsVolume.addEventListener('input', () => {
+  settings.effectsVolume = Number(effectsVolume.value) / 100
+  audio.mix(settings.effectsVolume)
+  saveSettings(settings)
+})
 const fps = element<HTMLInputElement>('show-fps')
 quality.value = settings.quality
 resolution.value = String(Math.round(settings.resolution * 100))
@@ -482,6 +499,7 @@ resolution.addEventListener('change', () => {
 sound.addEventListener('change', () => {
   settings.sound = sound.checked
   if (!settings.sound) audio.suspend()
+  else audio.unlock(true)
   saveSettings(settings)
 })
 fps.addEventListener('change', () => {

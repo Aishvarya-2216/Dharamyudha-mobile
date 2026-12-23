@@ -1,3 +1,4 @@
+import { skeletalContact } from './collision'
 import { roster, type Attack, type Button, type FighterId, type Strike } from './roster'
 
 export const HZ = 60
@@ -363,9 +364,14 @@ export class Combat {
     const attack = attackData(from.id, move.kind, this.rules, move.style)
     if (move.frame < attack.startup || move.frame >= attack.startup + attack.active) return null
     const offset = (to.x - from.x) * from.dir
-    const tipY = from.y + { high: 1.49, mid: 1.03, low: .27 }[attack.height]
+    let tipY = from.y + { high: 1.49, mid: 1.03, low: .27 }[attack.height]
     const targetTop = to.crouch ? 1.07 : 1.94
     if (offset < 0 || offset > attack.reach || tipY > to.y + targetTop || tipY < to.y + .05) return null
+    if (this.rules === 'lanka') {
+      const point = skeletalContact(from, to, this.mode === 'practice' && side === 0)
+      if (!point) return null
+      tipY = point[1]
+    }
     const blocked = to.guard && to.dir !== from.dir && (attack.height === 'low' ? to.crouch : !to.crouch || attack.height === 'mid')
     move.contacted = true
     move.confirmed = !blocked

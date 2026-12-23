@@ -3,7 +3,7 @@ name: Verify and deploy Dharmayudha
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, lanka-battlefield]
   workflow_dispatch:
 
 permissions:
@@ -20,8 +20,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - run: npm audit --audit-level=high
       - run: npm test
+        env:
+          BETA_REPORT_DIRECTORY: docs/beta
       - run: npm run build
+      - run: npx cap sync ios
+        env:
+          CAP_TELEMETRY_DISABLED: 1
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

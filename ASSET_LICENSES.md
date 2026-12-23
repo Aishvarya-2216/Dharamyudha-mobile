@@ -9,7 +9,7 @@
 | Earlier combat prototype GLBs and basalt | Original development assets preserved under `prototype-assets/`. |
 | Rama look-development concept and earlier combat prototype key art | Original concept illustration generated for Dharmayudha using OpenAI ImageGen. |
 | App icons and launch assets | Original bow-and-diamond design for Dharmayudha. |
-| Combat sound | Generated with the Web Audio API. |
+| Earlier prototype combat tones | Original synthesized Web Audio effects. The current Lanka build uses the sampled cues below. |
 | Cinzel | Google Fonts, SIL Open Font License 1.1. See [Cinzel-OFL.txt](src/assets/Cinzel-OFL.txt). |
 
 [TRELLIS source and hardware notes](https://github.com/microsoft/TRELLIS) · [Hunyuan3D license](https://github.com/Tencent-Hunyuan/Hunyuan3D-2/blob/main/LICENSE) · [Adobe Mixamo FAQ](https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html) · [Poly Haven license](https://polyhaven.com/license)
@@ -30,3 +30,15 @@ The candidate viewer uses [Poly Haven Studio Small 09](https://polyhaven.com/a/s
 | Practice target wood albedo | [Poly Haven Wood Table 001](https://polyhaven.com/a/wood_table_001), downloaded at 1K, resized to 512², and encoded as WebP. | [CC0](https://polyhaven.com/license) |
 | Fortress matte and carved lion relief | Generated using the user’s Lanka image as a visual reference, resized and compressed as WebP. The lion bump map is synthesized from the generated relief’s luminance. Foreground geometry, atlas placement and effects are authored in the arena renderer. | Private review. |
 | Studio environment | [Poly Haven Studio Small 09](https://polyhaven.com/a/studio_small_09) at 1K for directional reflections and diffuse environment light. | [CC0](https://polyhaven.com/license) |
+
+## Beta 0.2.0 asset processing and sampled audio
+
+| Asset | Source / author | License and processing |
+| --- | --- | --- |
+| Three hit variants, blocked contact, round and victory gong | [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx), rubberduck | CC0 1.0, verified on the official asset page. Selected recordings normalized to -20 LUFS / -3 dBTP and encoded as mono 44.1 kHz MP3. |
+| Swing, sword draw and clothing recordings | [RPG Sound Pack](https://opengameart.org/content/rpg-sound-pack), artisticdude | CC0 1.0, verified on the official asset page. Same encoding. Only ten selected cues are shipped; archives remain outside the application. |
+| KTX2 decoder and UASTC transcoders | [Babylon.js](https://github.com/BabylonJS/Babylon.js), npm `@babylonjs/ktx2decoder` 9.40.0 | Apache 2.0; Zstd BSD 3-Clause. Notices and decoder licenses are bundled under `public/decoders/ktx2/`. All decoder resources are served locally for offline/native use. |
+| Meshopt decoder | [meshoptimizer](https://github.com/zeux/meshoptimizer) | MIT, bundled `public/decoders/meshopt-LICENSE.md`. |
+| Optimized Rama and Ravana copies | Derived from the supplied originals using glTF Transform, Meshoptimizer and Khronos KTX Software 4.4.2 | The source distribution restrictions still apply. Lossless geometry compression, original skeletons and animation channels, original texture resolutions encoded as UASTC with mipmaps. Masters remain byte-identical in the repository and are excluded from the production build. |
+
+The machine-readable [asset manifest](public/asset-manifest.json) records sources, licensing status, byte sizes, hashes and optimization results. Compression reports are in [docs/beta/asset-optimization.json](docs/beta/asset-optimization.json). CC0 audio does not resolve the missing redistribution declarations for supplied characters, weapons and FBX motion.

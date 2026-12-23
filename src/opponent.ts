@@ -1,62 +1,109 @@
+import { authoredReach } from './collision'
 import { attackData, type Combat, type Input } from './combat'
-import { roster, type Button } from './roster'
+import type { Button, Strike } from './roster'
+
+export type Difficulty = 'easy' | 'normal' | 'hard'
+export type Tactic = 'observe' | 'approach' | 'defend' | 'punish' | 'attack' | 'recover'
+const profiles = {
+  easy: { reaction: 18, interval: 18, defense: .30, punish: .30, combo: .25 },
+  normal: { reaction: 12, interval: 12, defense: .58, punish: .62, combo: .62 },
+  hard: { reaction: 9, interval: 9, defense: .78, punish: .85, combo: .85 },
+}
+type Observation = { at: number; x: number; y: number; kind?: Strike; moveFrame: number; start: number; crouch: boolean }
 
 export class Opponent {
+  tactic: Tactic = 'observe'
   private nextDecision = 0
   private held: Input = {}
-  private sequence = 0
+  private observations: Observation[] = []
+  private seen?: Observation
+  private repeated: Strike[] = []
+  private lastAttackStart = -1
+  private lastFrame = -1
 
-  input(match: Combat): Input {
-    if (match.phase !== 'active') {
+  constructor(readonly difficulty: Difficulty = 'normal', private seed = 0x581f) {}
+
+  private random() {
+    this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0
+    return this.seed / 4294967296
+  }
+
+  input(match: Combat, side: 0 | 1 = 1): Input {
+    const cpu = match.fighters[side]
+    const player = match.fighters[side === 0 ? 1 : 0]
+    const profile = profiles[this.difficulty]
+    if (match.frame < this.lastFrame || match.phase !== 'active') {
+      this.observations = []
+      this.seen = undefined
       this.held = {}
-      this.nextDecision = match.frame + 12
+      this.nextDecision = match.frame + profile.reaction
+      this.lastAttackStart = -1
+      this.repeated = []
+      this.lastFrame = match.frame
+      this.tactic = 'observe'
       return {}
     }
-    const [player, cpu] = match.fighters
-    if (match.frame < this.nextDecision) return this.held
-    const gap = Math.abs(player.x - cpu.x)
-    const toward = Math.sign(player.x - cpu.x)
-    this.sequence++
-    this.nextDecision = match.frame + (gap > 2 ? 14 : 10 + this.sequence % 8)
+    this.lastFrame = match.frame
+    this.observations.push({ at: match.frame, x: player.x, y: player.y, kind: player.move?.kind,
+      moveFrame: player.move?.frame ?? 0, start: player.move ? match.frame - player.move.frame : -1, crouch: player.crouch })
+    while (this.observations[0]?.at <= match.frame - profile.reaction) this.seen = this.observations.shift()
+    if (this.seen?.kind && this.seen.start !== this.lastAttackStart) {
+      this.lastAttackStart = this.seen.start
+      this.repeated.push(this.seen.kind)
+      if (this.repeated.length > 8) this.repeated.shift()
+    }
+    if (!this.seen || match.frame < this.nextDecision) return this.held
+    this.nextDecision = match.frame + profile.interval + Math.floor(this.random() * 6)
     this.held = {}
-    if (cpu.stagger || cpu.knockdown) return this.held
+    const observed = this.seen
+    const gap = Math.abs(observed.x - cpu.x)
+    const toward = Math.sign(observed.x - cpu.x) || cpu.dir
+    if (cpu.stagger || cpu.knockdown) {
+      this.tactic = 'recover'
+      return {}
+    }
     if (cpu.move) {
-      if (cpu.move.confirmed && cpu.move.kind === 'punch') return { presses: ['kick'] }
-      if (cpu.move.confirmed && cpu.move.kind === 'kick') {
-        if (match.rules === 'prototype') return { presses: ['weapon'] }
-        if (cpu.energy >= match.ultimateCost(cpu.id)) return { presses: ['special'] }
+      this.tactic = 'recover'
+      if (cpu.move.confirmed && this.random() < profile.combo) {
+        if (cpu.move.kind === 'punch') return { presses: ['kick'] }
+        if (cpu.move.kind === 'kick' && cpu.energy >= match.ultimateCost(cpu.id)) return { presses: ['special'] }
       }
+      return {}
+    }
+    const punch = attackData(cpu.id, 'punch', match.rules)
+    const kick = attackData(cpu.id, 'kick', match.rules)
+    const punchReach = match.rules === 'lanka' ? Math.min(punch.reach, authoredReach(cpu, 'punch', punch.startup)) : punch.reach
+    const kickReach = match.rules === 'lanka' ? Math.min(kick.reach, authoredReach(cpu, 'kick', kick.startup)) : kick.reach
+    const ultimate = attackData(cpu.id, 'special', match.rules)
+    const opponentAttack = observed.kind && attackData(player.id, observed.kind, match.rules)
+    const recovering = opponentAttack && observed.moveFrame >= opponentAttack.startup + opponentAttack.active
+    if (recovering && gap < kickReach && this.random() < profile.punish) {
+      this.tactic = 'punish'
+      return { presses: [gap <= punchReach ? 'punch' : 'kick'] }
+    }
+    if (opponentAttack && !recovering && gap <= opponentAttack.reach + .15 && this.random() < profile.defense) {
+      this.tactic = 'defend'
+      const lows = this.repeated.filter(kind => kind === 'heavy').length
+      this.held = { move: -toward, block: match.rules === 'prototype', crouch: observed.kind === 'heavy' || lows >= 4 }
       return this.held
     }
-    if (player.move && gap < 2.7 && this.sequence % 4 !== 0) {
-      if (match.rules === 'lanka') {
-        this.held = { move: -toward, crouch: player.move.kind === 'heavy' }
-        return this.held
-      }
-      if (this.sequence % 7 === 0) return { presses: ['dodge'], move: -toward }
-      this.held = { block: true, crouch: player.move.kind === 'heavy' }
+    if (cpu.energy >= match.ultimateCost(cpu.id) && gap <= ultimate.reach - .15 && (recovering || this.random() < .25)) {
+      this.tactic = 'attack'
+      return { presses: ['special'] }
+    }
+    if (gap > kickReach * .88) {
+      this.tactic = 'approach'
+      this.held = { move: toward }
       return this.held
     }
-    if (match.rules === 'lanka') {
-      const attacks = roster[cpu.id].attacks
-      if (cpu.energy >= match.ultimateCost(cpu.id) && gap <= attackData(cpu.id, 'special', match.rules).reach && this.sequence % 3 === 0) {
-        return { presses: ['special'] }
-      }
-      if (gap > attacks.kick.reach * .92) {
-        this.held = { move: toward }
-        return this.held
-      }
-      const attack = gap <= attacks.punch.reach && this.sequence % 2 ? 'punch' : 'kick'
-      return { presses: [attack] }
+    this.tactic = 'attack'
+    let button: Button = gap <= punchReach && this.random() < .60 ? 'punch' : 'kick'
+    if (match.rules === 'prototype' && gap > kickReach) button = 'weapon'
+    const sweeping = button === 'kick' && !observed.y && (observed.crouch || this.random() < .16)
+    if (match.rules === 'lanka' && !sweeping && this.random() < .42) {
+      const vertical = observed.y > .2 ? 1 : 0
+      return { presses: [{ button, move: toward, vertical }] }
     }
-    if (gap > (cpu.id === 'rama' ? 2.9 : 2.2)) {
-      this.held = { move: toward, jump: this.sequence % 9 === 0 }
-      return this.held
-    }
-    let attack: Button = 'weapon'
-    if (cpu.energy >= 45 && this.sequence % 5 === 0) attack = 'special'
-    else if (gap < 1.14 && this.sequence % 3 !== 0) attack = 'punch'
-    else if (gap < 1.48 && this.sequence % 2 === 0) attack = 'kick'
-    return { presses: [attack], crouch: attack === 'kick' && this.sequence % 6 === 0 }
+    return { presses: [button], crouch: sweeping }
   }
 }

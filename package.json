@@ -1,6 +1,6 @@
 {
   "name": "dharmayudha",
-  "version": "0.1.0",
+  "version": "0.2.0-beta.1",
   "description": "",
   "scripts": {
     "test": "vitest run",
@@ -8,7 +8,9 @@
     "check": "tsc --noEmit",
     "build": "vite build",
     "preview": "vite preview",
-    "ios:sync": "npm run build && cap sync ios"
+    "ios:sync": "npm run build && cap sync ios",
+    "assets:manifest": "node tools/beta/asset-manifest.mjs",
+    "prebuild": "npm run assets:manifest"
   },
   "repository": {
     "type": "git",
@@ -22,6 +24,7 @@
   "homepage": "https://github.com/Aishvarya-2216/Dharamyudha-mobile#readme",
   "dependencies": {
     "@babylonjs/core": "^9.40.0",
+    "@babylonjs/ktx2decoder": "^9.40.0",
     "@babylonjs/loaders": "^9.40.0",
     "@capacitor/app": "^9.0.2",
     "@capacitor/core": "^9.2.0",
@@ -42,5 +45,8 @@
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "plist": "^5.0.1"
   }
 }

@@ -1,0 +1,594 @@
+[
+  {
+    "id": "rama",
+    "source": "public/models/lanka/Rama_Kodanda_Arrow_Mobile.glb",
+    "output": "public/models/lanka/rama-mobile.glb",
+    "bytesBefore": 14494440,
+    "bytesAfter": 13809928,
+    "meshes": 14,
+    "skins": [
+      65
+    ],
+    "animations": [
+      "Cross Punch",
+      "Crouch Idle",
+      "Defeat",
+      "Fighting Idle",
+      "Getting Up",
+      "Golf Putt Victory",
+      "Hook",
+      "Jumping",
+      "Lead Jab",
+      "Leg Sweep",
+      "Livershot Knockdown",
+      "Martelo 2",
+      "Meia Lua De Frente",
+      "Mma Kick",
+      "Roundhouse Kick",
+      "Sprinting Forward Roll",
+      "Standing Block Start",
+      "Standing Draw Arrow",
+      "Standing Run Forward",
+      "Standing Walk Back",
+      "Standing Walk Forward",
+      "Surprise Uppercut"
+    ],
+    "textures": [
+      {
+        "name": "divine_male_character_3d_model_basecolor",
+        "size": [
+          2048,
+          2048
+        ],
+        "before": 4415437,
+        "after": 3992528,
+        "colorSpace": "srgb"
+      },
+      {
+        "name": "Rama_Surface_MetallicRoughness",
+        "size": [
+          1024,
+          1024
+        ],
+        "before": 350538,
+        "after": 606727,
+        "colorSpace": "linear"
+      },
+      {
+        "name": "Rama_Microdetail_Normal",
+        "size": [
+          1024,
+          1024
+        ],
+        "before": 864438,
+        "after": 769602,
+        "colorSpace": "linear"
+      },
+      {
+        "name": "",
+        "size": [
+          1024,
+          1024
+        ],
+        "before": 510184,
+        "after": 732260,
+        "colorSpace": "srgb"
+      },
+      {
+        "name": "",
+        "size": [
+          1024,
+          1024
+        ],
+        "before": 933498,
+        "after": 653037,
+        "colorSpace": "linear"
+      },
+      {
+        "name": "",
+        "size": [
+          1024,
+          1024
+        ],
+        "before": 207659,
+        "after": 155616,
+        "colorSpace": "srgb"
+      },
+      {
+        "name": "",
+        "size": [
+          1024,
+          1024
+        ],
+        "before": 1433880,
+        "after": 1053462,
+        "colorSpace": "linear"
+      },
+      {
+        "name": "",
+        "size": [
+          2048,
+          2048
+        ],
+        "before": 1191453,
+        "after": 1194434,
+        "colorSpace": "srgb"
+      },
+      {
+        "name": "",
+        "size": [
+          2048,
+          2048
+        ],
+        "before": 756834,
+        "after": 1246886,
+        "colorSpace": "srgb"
+      },
+      {
+        "name": "",
+        "size": [
+          2048,
+          2048
+        ],
+        "before": 830400,
+        "after": 1207411,
+        "colorSpace": "linear"
+      }
+    ],
+    "geometry": "Lossless EXT_meshopt_compression; no decimation, quantization or topology changes",
+    "validation": {
+      "numErrors": 0,
+      "numWarnings": 20,
+      "numInfos": 16,
+      "numHints": 0,
+      "messages": [
+        {
+          "code": "UNSUPPORTED_EXTENSION",
+          "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
+          "severity": 2,
+          "pointer": "/extensionsUsed/0"
+        },
+        {
+          "code": "UNSUPPORTED_EXTENSION",
+          "message": "Cannot validate an extension as it is not supported by the validator: 'KHR_texture_basisu'.",
+          "severity": 2,
+          "pointer": "/extensionsUsed/1"
+        },
+        {
+          "code": "VALUE_NOT_IN_LIST",
+          "message": "Invalid value 'image/ktx2'. Valid values are ('image/jpeg', 'image/png').",
+          "severity": 1,
+          "pointer": "/images/0/mimeType"
+        },
+        {
+          "code": "VALUE_NOT_IN_LIST",
+          "message": "Invalid value 'image/ktx2'. Valid values are ('image/jpeg', 'image/png').",
+          "severity": 1,
+          "pointer": "/images/1/mimeType"
+        },
+        {
+          "code": "VALUE_NOT_IN_LIST",
+          "message": "Invalid value 'image/ktx2'. Valid values are ('image/jpeg', 'image/png').",
+          "severity": 1,
+          "pointer": "/images/2/mimeType"
+        },
+        {
+          "code": "VALUE_NOT_IN_LIST",
+          "message": "Invalid value 'image/ktx2'. Valid values are ('image/jpeg', 'image/png').",
+          "severity": 1,
+          "pointer": "/images/3/mimeType"
+        },
+        {
+          "code": "VALUE_NOT_IN_LIST",
+          "message": "Invalid value 'image/ktx2'. Valid values are ('image/jpeg', 'image/png').",
+          "severity": 1,
+          "pointer": "/images/4/mimeType"
+        },
+        {
+          "code": "VALUE_NOT_IN_LIST",
+          "message": "Invalid value 'image/ktx2'. Valid values are ('image/jpeg', 'image/png').",
+          "severity": 1,
+          "pointer": "/images/5/mimeType"
+        },
+        {
+          "code": "VALUE_NOT_IN_LIST",
+          "message": "Invalid value 'image/ktx2'. Valid values are ('image/jpeg', 'image/png').",
+          "severity": 1,
+          "pointer": "/images/6/mimeType"
+        },
+        {
+          "code": "VALUE_NOT_IN_LIST",
+          "message": "Invalid value 'image/ktx2'. Valid values are ('image/jpeg', 'image/png').",
+          "severity": 1,
+          "pointer": "/images/7/mimeType"
+        },
+        {
+          "code": "VALUE_NOT_IN_LIST",
+          "message": "Invalid value 'image/ktx2'. Valid values are ('image/jpeg', 'image/png').",
+          "severity": 1,
+          "pointer": "/images/8/mimeType"
+        },
+        {
+          "code": "VALUE_NOT_IN_LIST",
+          "message": "Invalid value 'image/ktx2'. Valid values are ('image/jpeg', 'image/png').",
+          "severity": 1,
+          "pointer": "/images/9/mimeType"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/8/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/9/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/10/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/meshes/11/primitives/0/attributes/TEXCOORD_0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/images/0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/images/1"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/images/2"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/images/3"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/images/4"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/images/5"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/images/6"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/images/7"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/images/8"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/images/9"
+        },
+        {
+          "code": "IMAGE_UNRECOGNIZED_FORMAT",
+          "message": "Image format not recognized.",
+          "severity": 1,
+          "pointer": "/images/0"
+        },
+        {
+          "code": "IMAGE_UNRECOGNIZED_FORMAT",
+          "message": "Image format not recognized.",
+          "severity": 1,
+          "pointer": "/images/1"
+        },
+        {
+          "code": "IMAGE_UNRECOGNIZED_FORMAT",
+          "message": "Image format not recognized.",
+          "severity": 1,
+          "pointer": "/images/2"
+        },
+        {
+          "code": "IMAGE_UNRECOGNIZED_FORMAT",
+          "message": "Image format not recognized.",
+          "severity": 1,
+          "pointer": "/images/3"
+        },
+        {
+          "code": "IMAGE_UNRECOGNIZED_FORMAT",
+          "message": "Image format not recognized.",
+          "severity": 1,
+          "pointer": "/images/4"
+        },
+        {
+          "code": "IMAGE_UNRECOGNIZED_FORMAT",
+          "message": "Image format not recognized.",
+          "severity": 1,
+          "pointer": "/images/5"
+        },
+        {
+          "code": "IMAGE_UNRECOGNIZED_FORMAT",
+          "message": "Image format not recognized.",
+          "severity": 1,
+          "pointer": "/images/6"
+        },
+        {
+          "code": "IMAGE_UNRECOGNIZED_FORMAT",
+          "message": "Image format not recognized.",
+          "severity": 1,
+          "pointer": "/images/7"
+        },
+        {
+          "code": "IMAGE_UNRECOGNIZED_FORMAT",
+          "message": "Image format not recognized.",
+          "severity": 1,
+          "pointer": "/images/8"
+        },
+        {
+          "code": "IMAGE_UNRECOGNIZED_FORMAT",
+          "message": "Image format not recognized.",
+          "severity": 1,
+          "pointer": "/images/9"
+        }
+      ],
+      "truncated": false
+    }
+  },
+  {
+    "id": "ravana",
+    "source": "public/models/lanka/Ravana_TenHeads_Sword_Mobile.glb",
+    "output": "public/models/lanka/ravana-mobile.glb",
+    "bytesBefore": 14841948,
+    "bytesAfter": 18993952,
+    "meshes": 9,
+    "skins": [
+      65
+    ],
+    "animations": [
+      "Cross Punch",
+      "Crouch Idle",
+      "Defeat",
+      "Fighting Idle",
+      "Getting Up",
+      "Golf Putt Victory",
+      "Hook",
+      "Jumping",
+      "Lead Jab",
+      "Leg Sweep",
+      "Livershot Knockdown",
+      "Martelo 2",
+      "Meia Lua De Frente",
+      "Mma Kick",
+      "Roundhouse Kick",
+      "Sprinting Forward Roll",
+      "Standing Block Start",
+      "Standing Draw Arrow",
+      "Standing Run Forward",
+      "Standing Walk Back",
+      "Standing Walk Forward",
+      "Surprise Uppercut",
+      "Sword Ready Preview",
+      "Great Sword Casting"
+    ],
+    "textures": [
+      {
+        "name": "warrior_king_3d_model_normal",
+        "size": [
+          2048,
+          2048
+        ],
+        "before": 1140901,
+        "after": 4435892,
+        "colorSpace": "linear"
+      },
+      {
+        "name": "warrior_king_3d_model_basecolor",
+        "size": [
+          2048,
+          2048
+        ],
+        "before": 1028324,
+        "after": 4187616,
+        "colorSpace": "srgb"
+      },
+      {
+        "name": "warrior_king_3d_model_rm",
+        "size": [
+          2048,
+          2048
+        ],
+        "before": 3362551,
+        "after": 3387250,
+        "colorSpace": "linear"
+      },
+      {
+        "name": "",
+        "size": [
+          1024,
+          1024
+        ],
+        "before": 1694030,
+        "after": 1279040,
+        "colorSpace": "srgb"
+      },
+      {
+        "name": "",
+        "size": [
+          1024,
+          1024
+        ],
+        "before": 1301953,
+        "after": 1162910,
+        "colorSpace": "linear"
+      },
+      {
+        "name": "",
+        "size": [
+          1024,
+          1024
+        ],
+        "before": 1943035,
+        "after": 1308039,
+        "colorSpace": "linear"
+      }
+    ],
+    "geometry": "Lossless EXT_meshopt_compression; no decimation, quantization or topology changes",
+    "validation": {
+      "numErrors": 0,
+      "numWarnings": 12,
+      "numInfos": 8,
+      "numHints": 0,
+      "messages": [
+        {
+          "code": "UNSUPPORTED_EXTENSION",
+          "message": "Cannot validate an extension as it is not supported by the validator: 'EXT_meshopt_compression'.",
+          "severity": 2,
+          "pointer": "/extensionsUsed/0"
+        },
+        {
+          "code": "UNSUPPORTED_EXTENSION",
+          "message": "Cannot validate an extension as it is not supported by the validator: 'KHR_texture_basisu'.",
+          "severity": 2,
+          "pointer": "/extensionsUsed/2"
+        },
+        {
+          "code": "VALUE_NOT_IN_LIST",
+          "message": "Invalid value 'image/ktx2'. Valid values are ('image/jpeg', 'image/png').",
+          "severity": 1,
+          "pointer": "/images/0/mimeType"
+        },
+        {
+          "code": "VALUE_NOT_IN_LIST",
+          "message": "Invalid value 'image/ktx2'. Valid values are ('image/jpeg', 'image/png').",
+          "severity": 1,
+          "pointer": "/images/1/mimeType"
+        },
+        {
+          "code": "VALUE_NOT_IN_LIST",
+          "message": "Invalid value 'image/ktx2'. Valid values are ('image/jpeg', 'image/png').",
+          "severity": 1,
+          "pointer": "/images/2/mimeType"
+        },
+        {
+          "code": "VALUE_NOT_IN_LIST",
+          "message": "Invalid value 'image/ktx2'. Valid values are ('image/jpeg', 'image/png').",
+          "severity": 1,
+          "pointer": "/images/3/mimeType"
+        },
+        {
+          "code": "VALUE_NOT_IN_LIST",
+          "message": "Invalid value 'image/ktx2'. Valid values are ('image/jpeg', 'image/png').",
+          "severity": 1,
+          "pointer": "/images/4/mimeType"
+        },
+        {
+          "code": "VALUE_NOT_IN_LIST",
+          "message": "Invalid value 'image/ktx2'. Valid values are ('image/jpeg', 'image/png').",
+          "severity": 1,
+          "pointer": "/images/5/mimeType"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/images/0"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/images/1"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/images/2"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/images/3"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/images/4"
+        },
+        {
+          "code": "UNUSED_OBJECT",
+          "message": "This object may be unused.",
+          "severity": 2,
+          "pointer": "/images/5"
+        },
+        {
+          "code": "IMAGE_UNRECOGNIZED_FORMAT",
+          "message": "Image format not recognized.",
+          "severity": 1,
+          "pointer": "/images/0"
+        },
+        {
+          "code": "IMAGE_UNRECOGNIZED_FORMAT",
+          "message": "Image format not recognized.",
+          "severity": 1,
+          "pointer": "/images/1"
+        },
+        {
+          "code": "IMAGE_UNRECOGNIZED_FORMAT",
+          "message": "Image format not recognized.",
+          "severity": 1,
+          "pointer": "/images/2"
+        },
+        {
+          "code": "IMAGE_UNRECOGNIZED_FORMAT",
+          "message": "Image format not recognized.",
+          "severity": 1,
+          "pointer": "/images/3"
+        },
+        {
+          "code": "IMAGE_UNRECOGNIZED_FORMAT",
+          "message": "Image format not recognized.",
+          "severity": 1,
+          "pointer": "/images/4"
+        },
+        {
+          "code": "IMAGE_UNRECOGNIZED_FORMAT",
+          "message": "Image format not recognized.",
+          "severity": 1,
+          "pointer": "/images/5"
+        }
+      ],
+      "truncated": false
+    }
+  }
+]

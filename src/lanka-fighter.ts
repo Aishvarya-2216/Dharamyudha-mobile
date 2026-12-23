@@ -1,3 +1,4 @@
+import { configureTextureDecoder } from './texture-decoder'
 import type { AnimationGroup } from '@babylonjs/core/Animations/animationGroup'
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { ImportMeshAsync } from '@babylonjs/core/Loading/sceneLoader'
@@ -7,27 +8,16 @@ import { VertexBuffer } from '@babylonjs/core/Buffers/buffer'
 import type { Scene } from '@babylonjs/core/scene'
 import { GLTFLoaderAnimationStartMode } from '@babylonjs/loaders/glTF/glTFFileLoader'
 import '@babylonjs/loaders/glTF/2.0/Extensions/KHR_materials_specular'
-import { attackData, type Arrow, type AttackStyle, type Fighter } from './combat'
+import { attackData, type Arrow, type Fighter } from './combat'
 import { lankaRoot } from './lanka-arena'
 import type { FighterId } from './roster'
 import { loadCombatClips } from './combat-clips'
+import { attackPose } from './attack-pose'
 
-export const suppliedRamaFile = 'Rama_Kodanda_Arrow_Mobile.glb'
-export const suppliedRavanaFile = 'Ravana_TenHeads_Sword_Mobile.glb'
+export const suppliedRamaFile = 'rama-mobile.glb'
+export const suppliedRavanaFile = 'ravana-mobile.glb'
 type Playback = { group: AnimationGroup; frame: number }
 const smooth = (x: number) => x * x * (3 - 2 * x)
-const directionalClips: Record<AttackStyle, string> = {
-  cross: 'Jab Cross Combination', hook: 'Hook', uppercut: 'Surprise Uppercut',
-  roundhouse: 'Roundhouse Kick', stepKick: 'Mma Kick', highKick: 'Martelo 2',
-}
-// The midpoint is the sampled hand or foot contact in the source clip.
-const strikeTiming: Record<string, readonly [number, number, number]> = {
-  'Lead Jab': [.06, .28, .74], 'Cross Punch': [.12, .57, .89], 'Hook': [.15, .42, .80],
-  'Surprise Uppercut': [.14, .35, .74], 'Mma Kick': [.08, .41, .85], 'Leg Sweep': [.08, .48, .88],
-  'Roundhouse Kick': [.10, .44, .88], 'Martelo 2': [.04, .38, .88], 'Standing Draw Arrow': [0, .96, 1],
-  'Great Sword Casting': [.04, .49, .96],
-  'Jab Cross Combination': [.245, .333, .57],
-}
 
 export class LankaFighter {
   readonly root: TransformNode
@@ -100,6 +90,7 @@ export class LankaFighter {
   }
 
   static async load(scene: Scene, id: FighterId) {
+    configureTextureDecoder(scene.getEngine())
     const result = await ImportMeshAsync(new URL(id === 'rama' ? suppliedRamaFile : suppliedRavanaFile, lankaRoot).href, scene, {
       pluginOptions: { gltf: { animationStartMode: GLTFLoaderAnimationStartMode.NONE } },
     })
@@ -110,7 +101,7 @@ export class LankaFighter {
     for (const group of clips) actor.groups.set(group.name, group)
     const required = ['Fighting Idle', 'Lead Jab', 'Cross Punch', 'Mma Kick', 'Leg Sweep', 'Standing Walk Forward',
       'Standing Walk Back', 'Standing Run Forward', 'Standing Block Start', 'Livershot Knockdown',
-      id === 'rama' ? 'Standing Draw Arrow' : 'Great Sword Casting', ...Object.values(directionalClips)]
+      id === 'rama' ? 'Standing Draw Arrow' : 'Great Sword Casting', 'Jab Cross Combination', 'Hook', 'Surprise Uppercut', 'Roundhouse Kick', 'Martelo 2']
     for (const name of required) if (!actor.groups.has(name)) throw new Error(`Missing supplied ${id} clip: ${name}`)
     return actor
   }
@@ -149,6 +140,7 @@ export class LankaFighter {
     this.ultimate = move?.kind === 'special'
     this.recoil = this.ultimate && move && attack
       ? Math.max(0, move.frame - attack.startup + 1) : 0
+    const authored = attackPose(fighter)
     const releasing = this.id === 'rama' && this.ultimate && this.recoil >= 10
     this.weapon.setEnabled(this.ultimate && (this.id === 'ravana' || this.recoil < 16))
     this.mounted?.setEnabled(this.ultimate && !this.recoil)
@@ -167,7 +159,7 @@ export class LankaFighter {
     const name = fighter.hp <= 0 ? 'Defeat' : lost ? 'Defeated Kneel' : won ? (victory ? 'Victory Hold' : 'Victory Salute') :
       fighter.knockdown > 30 ? 'Livershot Knockdown' : fighter.knockdown ? 'Recovery' :
       fighter.stagger ? (fighter.reaction === 'block' ? 'Block Impact' : fighter.reaction === 'head' ? 'Head Hit' : 'Body Hit') :
-      move?.style ? directionalClips[move.style] :
+      move?.style ? authored!.clip :
       move?.kind === 'special' ? (this.id === 'ravana' ? 'Great Sword Casting' : releasing ? 'Fighting Idle' : 'Standing Draw Arrow') :
       move?.kind === 'heavy' ? 'Leg Sweep' : move?.kind === 'kick' ? 'Mma Kick' :
       move ? 'Lead Jab' :
@@ -194,15 +186,7 @@ export class LankaFighter {
     const pose = this.playback!
     let progress: number
     if (move && attack && !releasing && name === group.name && !fighter.stagger && !fighter.knockdown) {
-      const [start, impact, end] = strikeTiming[name] ?? [0, .4, 1]
-      progress = move.frame <= attack.startup
-        ? start + (impact - start) * move.frame / attack.startup
-        : impact + (end - impact) * (move.frame - attack.startup) / (attack.active + attack.recovery)
-      if (name === 'Great Sword Casting' && move.frame > attack.startup) {
-        const after = move.frame - attack.startup
-        progress = after <= attack.active ? impact + .026 * after / attack.active
-          : impact + .026 + (end - impact - .026) * (after - attack.active) / attack.recovery
-      }
+      progress = authored!.progress
     } else if (name.startsWith('Standing Walk') || name === 'Standing Run Forward') {
       const stride = name === 'Standing Run Forward' ? 1.697 : name === 'Standing Walk Back' ? .857 : 1.115
       this.gait = (this.gait + Math.min(.40, travel) / stride) % 1

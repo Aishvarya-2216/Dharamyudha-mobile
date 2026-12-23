@@ -477,7 +477,7 @@ export class Renderer {
       const elapsed = lastFrame === undefined ? 0 : (now - lastFrame) / 1000
       lastFrame = now
       if (this.adaptiveResolution && elapsed > 0) this.adjustRenderScale(elapsed)
-      callback(Math.min(this.lanka ? .15 : .1, elapsed))
+      callback(Math.max(0, elapsed))
     })
   }
 
