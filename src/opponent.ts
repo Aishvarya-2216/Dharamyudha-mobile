@@ -1,4 +1,4 @@
-import type { Combat, Input } from './combat'
+import { attackData, type Combat, type Input } from './combat'
 import { roster, type Button } from './roster'
 
 export class Opponent {
@@ -39,7 +39,7 @@ export class Opponent {
     }
     if (match.rules === 'lanka') {
       const attacks = roster[cpu.id].attacks
-      if (cpu.energy >= match.ultimateCost(cpu.id) && gap <= attacks.special.reach && this.sequence % 3 === 0) {
+      if (cpu.energy >= match.ultimateCost(cpu.id) && gap <= attackData(cpu.id, 'special', match.rules).reach && this.sequence % 3 === 0) {
         return { presses: ['special'] }
       }
       if (gap > attacks.kick.reach * .92) {

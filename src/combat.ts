@@ -7,7 +7,7 @@ export type AttackStyle = 'cross' | 'hook' | 'uppercut' | 'roundhouse' | 'stepKi
 type AttackPress = { button: Button; move: number; vertical: -1 | 0 | 1 }
 const lankaUltimates: Record<FighterId, Attack> = {
   rama: { ...roster.rama.attacks.special, startup: 46, active: 1, recovery: 30 },
-  ravana: { ...roster.ravana.attacks.special, startup: 44, active: 9, recovery: 44 },
+  ravana: { ...roster.ravana.attacks.special, startup: 44, active: 4, recovery: 44, reach: 1.83 },
 }
 
 const ramaStyles: Record<AttackStyle, Partial<Attack> & { travel: number }> = {
@@ -22,7 +22,9 @@ const ramaStyles: Record<AttackStyle, Partial<Attack> & { travel: number }> = {
 export function attackData(id: FighterId, kind: Strike, rules: CombatRules, style?: AttackStyle): Attack {
   if (rules === 'lanka' && kind === 'special') return lankaUltimates[id]
   const base = roster[id].attacks[kind]
-  return rules === 'lanka' && id === 'rama' && style ? { ...base, ...ramaStyles[style] } : base
+  if (rules !== 'lanka' || !style) return base
+  const variant = ramaStyles[style]
+  return { ...base, ...variant, damage: (variant.damage ?? roster.rama.attacks[kind].damage) + base.damage - roster.rama.attacks[kind].damage }
 }
 export const STAGE_EDGE = 5.5
 const ROUND_FRAMES = 60 * HZ
@@ -145,6 +147,7 @@ export class Combat {
 
     const [first, second] = this.fighters
     const before = first.x
+    const opponentBefore = second.x
     if (!first.move && !first.dodge) first.dir = first.x <= second.x ? 1 : -1
     if (!second.move && !second.dodge) second.dir = first.x <= second.x ? -1 : 1
     this.advance(first, player)
@@ -155,7 +158,7 @@ export class Combat {
         first.x = clamp(second.x + (before <= second.x ? -.82 : .82), -STAGE_EDGE, STAGE_EDGE)
       }
       if (Math.abs(first.x - before) < .0001) first.motion = 0
-    } else this.separate()
+    } else this.separate(this.rules === 'lanka' ? [before, opponentBefore] : undefined)
 
     const arrowContact = this.stepBrahmastra()
     const contacts = [this.contact(0), this.contact(1), arrowContact]
@@ -188,7 +191,12 @@ export class Combat {
   }
 
   private resetRound() {
+    const [playerEnergy, opponentEnergy] = this.fighters.map(fighter => fighter.energy)
     this.fighters = this.startingFighters(this.fighters[0].id)
+    if (this.rules === 'lanka') {
+      this.fighters[0].energy = playerEnergy
+      this.fighters[1].energy = opponentEnergy
+    }
     this.round++
     this.clock = ROUND_FRAMES
     this.roundWinner = null
@@ -215,7 +223,7 @@ export class Combat {
       const kind = vertical < 0 && button === 'kick' ? 'heavy' : button
       const toward = move * f.dir
       let style: AttackStyle | undefined
-      if (this.rules === 'lanka' && f.id === 'rama' && !f.y) {
+      if (this.rules === 'lanka' && !f.y) {
         if (kind === 'punch') style = vertical > 0 ? 'uppercut' : toward > .35 ? 'cross' : toward < -.35 ? 'hook' : undefined
         if (kind === 'kick') style = vertical > 0 ? 'highKick' : toward > .35 ? 'roundhouse' : toward < -.35 ? 'stepKick' : undefined
       }
@@ -248,7 +256,7 @@ export class Combat {
     if (f.buffer.length) {
       const { kind, style } = f.buffer[0]
       const attack = f.move && attackData(f.id, f.move.kind, this.rules, f.move.style)
-      const jabFollowup = this.rules === 'lanka' && f.id === 'rama' && kind === 'punch' &&
+      const jabFollowup = this.rules === 'lanka' && kind === 'punch' &&
         f.move?.kind === 'punch' && !f.move.style
       const canChain = kind !== 'dodge' && f.move?.confirmed && attack &&
         f.move.frame >= attack.startup + attack.active && (jabFollowup || attack.chain?.includes(kind))
@@ -287,16 +295,24 @@ export class Combat {
     }
   }
 
-  private separate() {
+  private separate(before?: readonly [number, number]) {
     const [a, b] = this.fighters
     if (Math.abs(a.y - b.y) > .89 || a.dodge || b.dodge) return
-    const dir = a.x <= b.x ? 1 : -1
-    const gap = .82 - Math.abs(a.x - b.x)
+    const dir = (before ? before[0] <= before[1] : a.x <= b.x) ? 1 : -1
+    const gap = .82 - (b.x - a.x) * dir
     if (gap <= 0) return
-    a.x = clamp(a.x - dir * gap / 2, -STAGE_EDGE, STAGE_EDGE)
-    b.x = clamp(a.x + dir * gap / 2, -STAGE_EDGE, STAGE_EDGE)
+    const firstApproach = before ? Math.max(0, (a.x - before[0]) * dir) : 0
+    const secondApproach = before ? Math.max(0, (before[1] - b.x) * dir) : 0
+    const toward = firstApproach + secondApproach
+    const firstShare = toward ? firstApproach / toward : .5
+    a.x = clamp(a.x - dir * gap * firstShare, -STAGE_EDGE, STAGE_EDGE)
+    b.x = clamp(b.x + dir * gap * (1 - firstShare), -STAGE_EDGE, STAGE_EDGE)
     a.x = clamp(b.x - dir * .82, -STAGE_EDGE, STAGE_EDGE)
     b.x = clamp(a.x + dir * .82, -STAGE_EDGE, STAGE_EDGE)
+    if (before) {
+      if (Math.abs(a.x - before[0]) < .0001) a.motion = 0
+      if (Math.abs(b.x - before[1]) < .0001) b.motion = 0
+    }
   }
 
   private stepBrahmastra(): Contact | null {

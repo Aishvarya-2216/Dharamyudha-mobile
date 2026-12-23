@@ -307,10 +307,11 @@ export class LankaArena {
     this.fog.forEach((fog, i) => fog.mesh.setEnabled(preset !== 'low' && (preset !== 'medium' || i === 0)))
   }
 
-  update(time: number, cameraX: number, firstX: number, firstY: number, secondX: number) {
+  update(time: number, cameraX: number, firstX: number, firstY: number, secondX: number, secondY: number) {
     this.contacts[0].position.x = firstX
     this.contacts[0].setEnabled(firstY < .3)
     this.contacts[1].position.x = secondX
+    this.contacts[1].setEnabled(secondY < .3)
     this.backdrop.position.x = cameraX * .63
     for (const layer of this.fog) if (layer.mesh.isEnabled()) layer.material.setFloat('time', time)
     for (const fire of this.flames) if (fire.mesh.isEnabled()) fire.material.setFloat('time', time + fire.seed)

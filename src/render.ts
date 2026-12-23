@@ -94,11 +94,14 @@ export class Renderer {
   private readonly shadowCasters: Mesh[] = []
   private shadow?: ShadowGenerator
   private fighters?: [Model, Model]
-  private rama?: LankaFighter
+  private lankaActors?: [LankaFighter, LankaFighter?]
   private trainingTarget?: TransformNode
   private targetHead?: TransformNode
   private readonly lanka?: LankaArena
   private readonly trail?: Mesh
+  private readonly swordTrail?: Mesh
+  private lastSwordTip?: Vector3
+  private swordHistory = new Vector3()
   private readonly contactFlash?: Mesh
   private readonly contactMaterial?: ShaderMaterial
   private contactTime = 0
@@ -109,6 +112,7 @@ export class Renderer {
   private cursor = 0
   private particleCount = 8
   private cameraX = 0
+  private cameraReady = false
   private readonly observer: ResizeObserver
   private renderScale = 1
   private scaleLimit = 1
@@ -213,6 +217,10 @@ export class Renderer {
       streak.isPickable = false
       streak.setEnabled(false)
       this.trail = streak
+      const sword = streak.clone('Ravana blade wake')!
+      sword.setEnabled(false)
+      this.swordTrail = sword
+      this.scene.onAfterAnimationsObservable.add(() => this.drawSwordTrail())
       const flash = CreatePlane('Directional impact shards', { size: 1 }, this.scene)
       const contact = new ShaderMaterial('Impact shards', this.scene, {
         vertexSource: effectVertex,
@@ -273,19 +281,29 @@ export class Renderer {
 
   async load(match: Combat, settings: Settings) {
     if (this.lanka) {
-      this.rama = await LankaFighter.load(this.scene)
-      this.addCasters(this.rama.root)
-      const costume = this.rama.root.getChildMeshes().find(mesh => mesh.material?.name === 'Rama_Physically_Based_Surface')?.material
-      if (costume instanceof PBRMaterial) {
-        costume.reflectionTexture = new HDRCubeTexture(new URL('models/studio_small_09.hdr', MODEL_ROOT).href,
-          this.scene, 64, false, true, false, true)
-        costume.environmentIntensity = .26
-        if (costume.albedoTexture instanceof Texture) costume.albedoTexture.anisotropicFilteringLevel = 8
-        if (costume.bumpTexture) costume.bumpTexture.level = .83
-        const rim = new DirectionalLight('Low warm bounce on Rama', new Vector3(-.72, -.26, .45), this.scene)
-        rim.diffuse = new Color3(1, .63, .34)
-        rim.intensity = .27
-        rim.includedOnlyMeshes = this.rama.root.getChildMeshes().filter(mesh => mesh.material === costume)
+      const [first, second] = await Promise.all([
+        LankaFighter.load(this.scene, match.fighters[0].id),
+        match.mode === 'practice' ? undefined : LankaFighter.load(this.scene, match.fighters[1].id),
+      ])
+      this.lankaActors = [first, second]
+      const meshes = [...first.root.getChildMeshes(), ...(second?.root.getChildMeshes() ?? [])]
+      const environment = new HDRCubeTexture(new URL('models/studio_small_09.hdr', MODEL_ROOT).href,
+        this.scene, 64, false, true, false, true)
+      const materials = new Set(meshes.map(mesh => mesh.material))
+      for (const material of materials) if (material instanceof PBRMaterial) {
+        material.reflectionTexture = environment
+        material.environmentIntensity = material.name.startsWith('tripo_node_') ? .42 : .24
+        if (material.albedoTexture instanceof Texture) material.albedoTexture.anisotropicFilteringLevel = 8
+      }
+      const rim = new DirectionalLight('Courtyard bounce on both fighters', new Vector3(-.72, -.26, .45), this.scene)
+      rim.diffuse = new Color3(1, .71, .46)
+      rim.intensity = .26
+      rim.includedOnlyMeshes = meshes
+      this.addCasters(first.root)
+      if (second) {
+        this.addCasters(second.root)
+        this.configure(settings)
+        return
       }
       const target = new TransformNode('Timber training target', this.scene)
       const wood = new PBRMaterial('Court target hardwood', this.scene)
@@ -480,7 +498,7 @@ export class Renderer {
   }
 
   draw(match: Combat, seconds: number) {
-    if (!this.fighters && !this.rama) return
+    if (!this.fighters && !this.lankaActors) return
     this.time += seconds
     if (this.contactFlash?.isEnabled() && this.contactMaterial) {
       this.contactMaterial.setFloat('phase', this.contactTime / this.contactLifetime)
@@ -489,12 +507,13 @@ export class Renderer {
     }
     const [first, second] = match.fighters
     let zoom = 0
-    if (this.rama && this.trainingTarget) {
-      this.rama.draw(first, seconds, match.arrow, false)
-      this.trainingTarget.position.set(second.x, 0, 0)
+    if (this.lankaActors) {
+      this.lankaActors[0].draw(first, seconds, first.id === 'rama' ? match.arrow : null, match.roundWinner === 0)
+      this.lankaActors[1]?.draw(second, seconds, second.id === 'rama' ? match.arrow : null, match.roundWinner === 1)
+      this.trainingTarget?.position.set(second.x, 0, 0)
       if (this.targetHead) this.targetHead.rotation.y = .08 + second.dir * Math.min(1, second.stagger / 21) * .21
       zoom = this.ultimateEffects(match)
-      this.lanka?.update(this.time, this.cameraX, first.x, first.y, second.x)
+      this.lanka?.update(this.time, this.cameraX, first.x, first.y, second.x, second.y)
     } else if (this.fighters) {
       this.pose(this.fighters[0], first, match.frame)
       this.pose(this.fighters[1], second, match.frame)
@@ -504,14 +523,22 @@ export class Renderer {
     const targetX = (first.x + second.x) * .5
     this.cameraX += (targetX - this.cameraX) * Math.min(1, seconds * 5)
     const aspect = this.engine.getRenderWidth() / Math.max(1, this.engine.getRenderHeight())
-    const fit = (Math.abs(first.x - second.x) + 3.3) / (.55 * Math.max(.55, aspect))
+    const duel = Boolean(this.lankaActors?.[1])
+    const fit = (Math.abs(first.x - second.x) + (duel ? 3.85 : 3.3)) / (.55 * Math.max(.55, aspect))
     const proximity = Math.max(0, Math.min(1, (2.5 - Math.abs(first.x - second.x)) / 1.6))
-    const targetZ = Math.max(this.lanka ? 6.55 - .82 * proximity - zoom : 8.45, fit)
+    const sword = this.lanka && match.fighters.find(fighter => fighter.id === 'ravana' && fighter.move?.kind === 'special')?.move
+    const overhead = sword ? Math.sin(Math.min(1, sword.frame / 68) * Math.PI) : 0
+    const targetZ = Math.max(this.lanka ? 6.55 - (duel ? .48 : .82) * proximity - zoom + overhead * .95 : 8.45, fit)
+    if (!this.cameraReady && this.lanka) {
+      this.cameraX = targetX
+      this.camera.position.z = targetZ
+      this.cameraReady = true
+    }
     this.camera.position.z += (targetZ - this.camera.position.z) * Math.min(1, seconds * 4)
     this.shake *= Math.pow(.005, seconds)
     this.camera.position.set(this.cameraX + Math.sin(this.time * 115) * this.shake,
-      this.lanka ? 2.23 - zoom * .13 : 2.9, Math.max(this.camera.position.z, fit * .95))
-    this.camera.setTarget(new Vector3(this.cameraX, this.lanka ? 1.28 : 1.65, 0))
+      this.lanka ? 2.23 - zoom * .13 + overhead * .37 : 2.9, Math.max(this.camera.position.z, fit * .95))
+    this.camera.setTarget(new Vector3(this.cameraX, this.lanka ? (duel ? 1.4 : 1.28) + overhead * .34 : 1.65, 0))
 
     for (const p of this.particles) {
       if (!p.mesh.isEnabled()) continue
@@ -553,7 +580,29 @@ export class Renderer {
       this.trail.position.set(arrow.x - arrow.direction * .71, arrow.y, .115)
       this.trail.rotation.z = arrow.direction === 1 ? 0 : Math.PI
     }
-    return fighter ? Math.sin(Math.min(1, phase / 82) * Math.PI) * .41 : 0
+    return fighter?.id === 'rama' ? Math.sin(Math.min(1, phase / 82) * Math.PI) * .41 : 0
+  }
+
+  private drawSwordTrail() {
+    if (!this.swordTrail) return
+    const tip = this.lankaActors?.[0].swordTip() ?? this.lankaActors?.[1]?.swordTip()
+    if (!tip) {
+      this.lastSwordTip = undefined
+      this.swordTrail.setEnabled(false)
+      return
+    }
+    const before = this.lastSwordTip
+    if (before) {
+      const dx = tip.x - before.x
+      const dy = tip.y - before.y
+      const length = Math.hypot(dx, dy)
+      this.swordTrail.setEnabled(length > .04)
+      this.swordTrail.position.set((tip.x + before.x) / 2, (tip.y + before.y) / 2, Math.max(tip.z, before.z) + .07)
+      this.swordTrail.rotation.z = Math.atan2(dy, dx)
+      this.swordTrail.scaling.x = Math.min(1.4, length / 1.55)
+    }
+    this.swordHistory.copyFrom(tip)
+    this.lastSwordTip = this.swordHistory
   }
 
   private drawArrow(mesh: Mesh, fighter: Fighter) {

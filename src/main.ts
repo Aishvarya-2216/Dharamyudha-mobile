@@ -24,11 +24,9 @@ const controls = new Controls(element('joystick'), element('actions'), rules)
 if (lankaRules) {
   document.documentElement.classList.add('lanka-mode')
   document.querySelector('#home [data-nav="story"]')?.remove()
-  document.querySelector('#home [data-mode="fight"]')?.remove()
-  document.querySelector('[data-fighter="ravana"]')?.remove()
   element('game-title').textContent = 'Court of Lanka'
   const intro = document.querySelector('#home .hero p')
-  if (intro) intro.textContent = 'Practice Rama’s movement, strikes and Brahmastra.'
+  if (intro) intro.textContent = 'Fight as Rama or Ravana in the Court of Lanka, or practise against the training target.'
   element('enemy-name').textContent = 'Training target'
   const ultimate = element('special')
   if (ultimate.lastChild) ultimate.lastChild.textContent = 'Ultimate'
@@ -146,8 +144,8 @@ function disposeFight() {
 function prepareHud() {
   const current = match!
   element('player-name').textContent = roster[current.fighters[0].id].name
-  element('enemy-name').textContent = lankaRules ? 'Training target' : roster[current.fighters[1].id].name
-  element('enemy-role').textContent = lankaRules ? 'PRACTICE' : mode === 'practice' ? 'DUMMY' : 'CPU'
+  element('enemy-name').textContent = lankaRules && mode === 'practice' ? 'Training target' : roster[current.fighters[1].id].name
+  element('enemy-role').textContent = mode === 'practice' ? (lankaRules ? 'PRACTICE' : 'DUMMY') : 'CPU'
   element('practice-tools').hidden = mode !== 'practice'
   element('touch-ui').hidden = false
   element('hud').hidden = false
@@ -296,7 +294,8 @@ async function enter(recovering = false) {
   element('pause-button').hidden = true
   element('fps').hidden = true
   element('loading-title').textContent = 'Preparing the arena'
-  element('loading-detail').textContent = lankaRules ? 'Loading Rama and the arena…' : 'Loading the arena and both fighters…'
+  element('loading-detail').textContent = lankaRules && mode === 'practice'
+    ? `Loading ${roster[selection].name} and the arena…` : 'Loading the arena and both fighters…'
   showDialog('loading')
   const next = new Combat(selection, mode, rules)
   try {

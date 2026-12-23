@@ -1,6 +1,6 @@
 # Rama and Court of Lanka review
 
-Rama’s approval gate is active. The private review includes the supplied Rama workshop and Rama-only practice against an inanimate timber target. The duel and the broader roster are outside this review.
+Rama’s visual approval remains pending. The private review includes the supplied Rama workshop, practice against a timber target, and the newly authorized Rama versus Ravana duel. The broader roster remains outside this review.
 
 ## Review evidence
 
@@ -85,6 +85,16 @@ The close camera, relit Rama, weathered sandstone, and textured timber and brass
 The montage trims and speeds up footage captured in software-rendered Chromium to show the actions in a short clip. The footage cannot establish frame pacing on an iPhone 17.
 
 All 19 automated tests passed. The final Chromium run verified that forward hold kept Rama at x=0.180 and the dummy at x=1.000. The cross, kick, and Brahmastra reduced the dummy to 92, 90 and 77 health in separate trials. Capacitor iOS sync passed. [Browser results](combat-presentation-browser-results.json)
+
+## Rama and Ravana duel
+
+Fight vs. CPU allows selection of either supplied fighter. Practice loads only the selected fighter and starts with a full meter for quick inspection. In the duel, both fighters use punches and kicks in normal combat and retain earned ultimate meter across rounds. Rama’s original bow remains exclusive to Brahmastra. Ravana’s sword is visible during Lanka’s Wrath, with an oriented wake sampled from the imported blade and damage active at the downstroke. The camera widens for his overhead pose and contact shadows follow both fighters.
+
+Ravana’s private source asset has 38,341 triangles, six embedded textures, 65 joints and 24 animation clips. Khronos validation reported zero warnings and errors. The original GLB stayed byte-identical. The in-game pose, shared environment reflections, and lighting were refined without authoring replacement character geometry. The latest scope authorizes Ravana; it leaves open the production-level face, hair, costume, and motion polish, physical iPhone 17 profiling, and public distribution rights for the embedded assets.
+
+All 21 automated tests passed. A touch-enabled Chromium run loaded both GLBs in the duel, recorded CPU damage to Rama, and verified that Ravana’s charged practice ultimate took the target from 100 to 69 health in one hit. [Browser results](duel-browser-results.json)
+
+[Duel screenshot](rama-vs-ravana.webp) · [Ravana’s normal stance](ravana-stance.webp) · [Lanka’s Wrath wind-up](ravana-ultimate.webp)
 
 ## Reproduce
 

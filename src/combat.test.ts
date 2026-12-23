@@ -23,6 +23,27 @@ function close(match: Combat) {
 }
 
 describe('Lanka battle rules', () => {
+  it('holds both fighters at contact without sliding through each other', () => {
+    const match = new Combat('rama', 'fight', 'lanka')
+    run(match, 108)
+    run(match, 90, { move: 1 }, { move: -1 })
+    const [rama, ravana] = match.fighters
+    expect(ravana.x - rama.x).toBeCloseTo(.82)
+    expect([rama.motion, ravana.motion]).toEqual([0, 0])
+    const positions = [rama.x, ravana.x]
+    run(match, 180, { move: 1 }, { move: -1 })
+    expect(rama.x).toBeCloseTo(positions[0])
+    expect(ravana.x).toBeCloseTo(positions[1])
+  })
+
+  it('strikes with Ravana’s sword only during the sampled swing window', () => {
+    const match = new Combat('ravana', 'practice', 'lanka')
+    close(match)
+    expect(run(match, 44, { presses: ['special'] })).toHaveLength(0)
+    expect(run(match, 1)).toMatchObject([{ attacker: 0, strike: 'special', type: 'hit', damage: 31 }])
+    expect(run(match, 12)).toHaveLength(0)
+  })
+
   it('plants the target and stops moving after a long held forward input', () => {
     const match = new Combat('rama', 'practice', 'lanka')
     const [rama, target] = match.fighters
