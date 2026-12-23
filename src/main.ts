@@ -239,6 +239,14 @@ function results(current: Combat) {
   showDialog('results')
 }
 
+function recordDevicePerformance(seconds: number) {
+  if (!renderer || !devicePerformance) return
+  devicePerformance.sample(seconds, {
+    fps: renderer.fps, drawCalls: renderer.drawCalls, renderSize: renderer.renderSize,
+    resolutionScale: renderer.resolutionScale, quality: settings.quality,
+  })
+}
+
 function tick(seconds: number) {
   if (!renderer || !match || dialog) return
   const current = match
@@ -259,7 +267,7 @@ function tick(seconds: number) {
     if (current.phase === 'finished') {
       updateHud(current)
       renderer.draw(current, seconds)
-      devicePerformance?.sample(seconds, { fps: renderer.fps, drawCalls: renderer.drawCalls, renderSize: renderer.renderSize, resolutionScale: renderer.resolutionScale, quality: settings.quality })
+      recordDevicePerformance(seconds)
       results(current)
       return
     }
@@ -280,7 +288,7 @@ function tick(seconds: number) {
     displayAt = current.frame + 3
   }
   renderer.draw(current, seconds)
-      devicePerformance?.sample(seconds, { fps: renderer.fps, drawCalls: renderer.drawCalls, renderSize: renderer.renderSize, resolutionScale: renderer.resolutionScale, quality: settings.quality })
+  recordDevicePerformance(seconds)
 }
 
 function resetFight() {
