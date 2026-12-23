@@ -94,6 +94,8 @@ Ravana’s private source asset has 38,341 triangles, six embedded textures, 65 
 
 All 21 automated tests passed. A touch-enabled Chromium run loaded both GLBs in the duel, recorded CPU damage to Rama, and verified that Ravana’s charged practice ultimate took the target from 100 to 69 health in one hit. [Browser results](duel-browser-results.json)
 
+Rama’s practice regression also passed after the renderer changes, including the planted forward hold, touch cross and kick, Brahmastra hit, WebGL recovery, and four manual presets. [Rama practice regression](rama-after-duel-browser-results.json)
+
 [Duel screenshot](rama-vs-ravana.webp) · [Ravana’s normal stance](ravana-stance.webp) · [Lanka’s Wrath wind-up](ravana-ultimate.webp)
 
 ## Reproduce
