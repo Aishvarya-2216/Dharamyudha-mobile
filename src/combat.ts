@@ -144,11 +144,18 @@ export class Combat {
     }
 
     const [first, second] = this.fighters
+    const before = first.x
     if (!first.move && !first.dodge) first.dir = first.x <= second.x ? 1 : -1
     if (!second.move && !second.dodge) second.dir = first.x <= second.x ? -1 : 1
     this.advance(first, player)
     this.advance(second, this.mode === 'practice' ? { block: this.practiceGuard } : opponent)
-    this.separate()
+    if (this.rules === 'lanka' && this.mode === 'practice') {
+      // A planted training target must absorb approach instead of being pushed along the lane.
+      if (first.y <= .89 && Math.abs(first.x - second.x) < .82) {
+        first.x = clamp(second.x + (before <= second.x ? -.82 : .82), -STAGE_EDGE, STAGE_EDGE)
+      }
+      if (Math.abs(first.x - before) < .0001) first.motion = 0
+    } else this.separate()
 
     const arrowContact = this.stepBrahmastra()
     const contacts = [this.contact(0), this.contact(1), arrowContact]
@@ -349,7 +356,8 @@ export class Combat {
     const damage = blocked ? (kind === 'special' ? 3 : 0) : attack.damage
     to.hp = Math.max(0, to.hp - damage)
     to.stagger = blocked ? 10 : attack.stun
-    to.recoil = attack.push * direction * (blocked ? 1.7 : 4.8) / roster[to.id].weight
+    const plantedTarget = this.rules === 'lanka' && this.mode === 'practice' && side === 0
+    to.recoil = plantedTarget ? 0 : attack.push * direction * (blocked ? 1.7 : 4.8) / roster[to.id].weight
     to.move = null
     if (!blocked) {
       to.knockdown = attack.knockdown || !to.hp ? Math.max(36, attack.stun) : 0

@@ -36,6 +36,9 @@ export class LankaFighter {
   private mix = 1
   private facing = 0
   private stablePose = 'Fighting Idle'
+  private lastFighter?: Fighter
+  private lastX = 0
+  private gait = 0
   private recoil = 0
   private ultimate = false
 
@@ -80,6 +83,9 @@ export class LankaFighter {
   }
 
   draw(fighter: Fighter, delta: number, arrow: Arrow | null, won: boolean) {
+    const travel = this.lastFighter === fighter ? Math.abs(fighter.x - this.lastX) : 0
+    this.lastFighter = fighter
+    this.lastX = fighter.x
     this.root.position.set(fighter.x, fighter.y, 0)
     const targetYaw = fighter.dir * 1.20
     if (delta === 0 || Math.abs(targetYaw - this.facing) > 2) this.facing = targetYaw
@@ -90,9 +96,10 @@ export class LankaFighter {
     this.ultimate = move?.kind === 'special'
     this.recoil = this.ultimate && move && attack
       ? Math.max(0, move.frame - attack.startup + 1) : 0
-    this.weapon.setEnabled(this.ultimate)
+    const releasing = this.ultimate && this.recoil >= 10
+    this.weapon.setEnabled(this.ultimate && this.recoil < 16)
     this.mounted.setEnabled(this.ultimate && !this.recoil)
-    for (const string of this.strings) string.setEnabled(this.ultimate)
+    for (const string of this.strings) string.setEnabled(this.ultimate && this.recoil < 16)
 
     this.arrowClone?.setEnabled(Boolean(arrow))
     if (this.arrowClone && arrow) {
@@ -104,7 +111,7 @@ export class LankaFighter {
       fighter.knockdown ? 'Livershot Knockdown' :
       fighter.stagger ? 'Standing Block Start' :
       move?.style ? directionalClips[move.style] :
-      move?.kind === 'special' ? 'Standing Draw Arrow' :
+      move?.kind === 'special' ? (releasing ? 'Fighting Idle' : 'Standing Draw Arrow') :
       move?.kind === 'heavy' ? 'Leg Sweep' : move?.kind === 'kick' ? 'Mma Kick' :
       move ? 'Lead Jab' :
       fighter.y > .07 ? 'Jumping' : fighter.crouch ? 'Crouch Idle' :
@@ -127,19 +134,22 @@ export class LankaFighter {
     }
     const pose = this.playback!
     let progress: number
-    if (move && attack && name === group.name && !fighter.stagger && !fighter.knockdown) {
+    if (move && attack && !releasing && name === group.name && !fighter.stagger && !fighter.knockdown) {
       const [start, impact, end] = strikeTiming[name] ?? [0, .4, 1]
       progress = move.frame <= attack.startup
         ? start + (impact - start) * move.frame / attack.startup
         : impact + (end - impact) * (move.frame - attack.startup) / (attack.active + attack.recovery)
-    } else if (name.startsWith('Standing Walk') || name === 'Standing Run Forward' || name === 'Fighting Idle' || name === 'Crouch Idle') {
-      const rate = name === 'Standing Run Forward' ? 1.50 : name.startsWith('Standing Walk') ? 1.25 : .34
-      progress = (this.elapsed * rate) % 1
+    } else if (name.startsWith('Standing Walk') || name === 'Standing Run Forward') {
+      const stride = name === 'Standing Run Forward' ? 1.697 : name === 'Standing Walk Back' ? .857 : 1.115
+      this.gait = (this.gait + Math.min(.40, travel) / stride) % 1
+      progress = this.gait
+    } else if (name === 'Fighting Idle' || name === 'Crouch Idle') {
+      progress = (this.elapsed * .34) % 1
     } else {
       progress = Math.min(.998, this.elapsed * (name === 'Standing Block Start' ? 3.4 : .95))
     }
     pose.frame = group.from + (group.to - group.from) * Math.min(.999, progress)
-    this.mix = Math.min(1, this.mix + delta * (move ? 22 : 12))
+    this.mix = Math.min(1, this.mix + delta * (move && !releasing ? 30 : 13))
     const weight = smooth(this.mix)
     if (this.previous) {
       this.previous.group.setWeightForAllAnimatables(1 - weight).goToFrame(this.previous.frame, true)
@@ -152,7 +162,7 @@ export class LankaFighter {
   }
 
   private applyWeaponPose() {
-    if (!this.ultimate || !this.recoil || !this.hand.rotationQuaternion) return
+    if (!this.ultimate || !this.recoil || this.recoil >= 10 || !this.hand.rotationQuaternion) return
     const release = Math.min(1, this.recoil / 6)
     const snap = Math.sin(Math.PI * release) * .29
     this.hand.rotationQuaternion.multiplyInPlace(Quaternion.RotationAxis(Vector3.Forward(), -snap))

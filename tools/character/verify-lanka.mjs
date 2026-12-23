@@ -34,7 +34,7 @@ const damage = async (threshold) => {
 }
 const resetDamage = () => page.evaluate(() => { window.minimumTargetHealth = 100 })
 try {
-  await page.goto(new URL('/prototype.html?rules=lanka', origin).href)
+  await page.goto(new URL('/practice.html', origin).href)
   await page.getByRole('button', { name: 'Practice', exact: true }).tap()
   const started = Date.now()
   await page.locator('#enter-arena').tap()
@@ -58,6 +58,22 @@ try {
     }).observe(element, { attributeFilter: ['aria-valuenow'] })
   })
   await page.screenshot({ path: join(output, 'court.png'), scale: 'css' })
+  if (process.env.LANKA_CAPTURE_MOTION) await page.evaluate(() => {
+    const stream = document.querySelector('#arena').captureStream(24)
+    const recorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp8' })
+    const chunks = []
+    window.lankaCapture = new Promise(resolve => {
+      recorder.ondataavailable = event => chunks.push(event.data)
+      recorder.onstop = () => {
+        stream.getTracks().forEach(track => track.stop())
+        const reader = new FileReader()
+        reader.onload = () => resolve(reader.result)
+        reader.readAsDataURL(new Blob(chunks, { type: recorder.mimeType }))
+      }
+    })
+    window.stopLankaCapture = () => recorder.stop()
+    recorder.start()
+  })
   await page.locator('[data-action="special"]').tap()
   await page.getByText('Brahmastra', { exact: true }).waitFor({ timeout: 30000 })
   await page.screenshot({ path: join(output, 'brahmastra.png'), scale: 'css' })
@@ -80,7 +96,11 @@ try {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [right] })
   const thumb = page.locator('#joystick .stick-thumb')
   assert.match(await thumb.evaluate(element => element.style.transform), /translate3d\([1-9]/)
+  await page.waitForFunction(() => Number(document.querySelector('#fps').dataset.playerX) >= .179)
   await page.waitForTimeout(2000)
+  assert.equal(await fps.getAttribute('data-player-x'), '0.180')
+  assert.equal(await fps.getAttribute('data-target-x'), '1.000')
+  results.heldForwardStaysPlanted = true
   const punch = await page.locator('[data-action="punch"]').boundingBox()
   assert.ok(punch)
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [right,
@@ -100,6 +120,14 @@ try {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   await page.locator('[data-action="kick"]').tap()
   results.touchKick = await damage(90)
+  await page.screenshot({ path: join(output, 'court-close.png'), scale: 'css' })
+  if (process.env.LANKA_CAPTURE_MOTION) {
+    const recording = await page.evaluate(() => {
+      window.stopLankaCapture()
+      return window.lankaCapture
+    })
+    await writeFile(join(output, 'lanka-motion.webm'), Buffer.from(recording.split(',')[1], 'base64'))
+  }
 
   await page.evaluate(() => {
     window.testGraphics = document.querySelector('#arena').getContext('webgl2').getExtension('WEBGL_lose_context')

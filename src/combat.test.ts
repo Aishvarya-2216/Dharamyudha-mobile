@@ -23,6 +23,23 @@ function close(match: Combat) {
 }
 
 describe('Lanka battle rules', () => {
+  it('plants the target and stops moving after a long held forward input', () => {
+    const match = new Combat('rama', 'practice', 'lanka')
+    const [rama, target] = match.fighters
+    const x = target.x
+    run(match, 240, { move: 1 })
+    expect(target.x).toBe(x)
+    expect(rama.x).toBeCloseTo(x - .82)
+    expect(rama.motion).toBe(0)
+    expect(run(match, 22, { move: 1, presses: ['punch'] })).toMatchObject([{ damage: 8 }])
+    run(match, 240, { move: 1 })
+    expect(target.x).toBe(x)
+    expect(rama.x).toBeCloseTo(x - .82)
+    expect(rama.motion).toBe(0)
+    match.step({ move: -1 })
+    expect(rama.x).toBeLessThan(x - .82)
+  })
+
   it('keeps the direction sampled on press and mirrors moves when Rama changes sides', () => {
     const match = new Combat('rama', 'practice', 'lanka')
     close(match)

@@ -151,8 +151,8 @@ export class LankaArena {
     }
     floor.setVerticesData(VertexBuffer.ColorKind, floorLight)
 
-    const blocks = stone('Fortress masonry', 'court', new Color3(.65, .55, .48))
-    const mold = stone('Weathered carved sandstone', 'wall', new Color3(.64, .50, .37))
+    const blocks = stone('Weathered fortress masonry', 'fortress-masonry', new Color3(.85, .77, .72))
+    const mold = stone('Carved sandstone trim', 'fortress-masonry', new Color3(1, .86, .69))
     const relief = new PBRMaterial('Carved lion relief', scene)
     relief.albedoTexture = tex('lion-relief')
     relief.albedoColor = new Color3(.88, .73, .57)
@@ -172,17 +172,29 @@ export class LankaArena {
     const collect = (mesh: Mesh, material: Material, x: number, y: number, z: number) => {
       mesh.material = material
       mesh.position.set(x, y, z)
+      const positions = mesh.getVerticesData(VertexBuffer.PositionKind)!
+      const normals = mesh.getVerticesData(VertexBuffer.NormalKind)!
+      const colors: number[] = []
+      for (let i = 0; i < positions.length; i += 3) {
+        const worldY = y + positions[i + 1]
+        const shade = (.79 + .21 * Math.min(1, Math.max(0, worldY) * 1.9)) * (normals[i + 1] < -.5 ? .7 : 1)
+        colors.push(shade, shade * .98, shade * .96, 1)
+      }
+      mesh.setVerticesData(VertexBuffer.ColorKind, colors)
       const batch = batches.get(material) ?? []
       batch.push(mesh)
       batches.set(material, batch)
       return mesh
     }
-    const box = (mat: Material, x: number, y: number, z: number, width: number, height: number, depth: number) =>
-      collect(CreateBox('Sandstone course', { width, height, depth, faceUV: [
-        new Vector4(0, 0, width * .85, height * .85), new Vector4(.16, 0, .16 + width * .85, height * .85),
-        new Vector4(0, .15, depth * .85, .15 + height * .85), new Vector4(.2, 0, .2 + depth * .85, height * .85),
-        new Vector4(0, 0, width * .85, depth * .85), new Vector4(0, 0, width * .85, depth * .85),
-      ] }, scene), mat, x, y, z)
+    const box = (mat: Material, x: number, y: number, z: number, width: number, height: number, depth: number) => {
+      const u = (x * .137 + y * .213) % 1
+      const v = (y * .37 + z * .19) % 1
+      const uv = (w: number, h: number) => new Vector4(u, v, u + w * .85, v + h * .85)
+      const mesh = CreateBox('Sandstone course', { width, height, depth,
+        faceUV: [uv(width, height), uv(width, height), uv(depth, height), uv(depth, height), uv(width, depth), uv(width, depth)],
+      }, scene)
+      return collect(mesh, mat, x, y, z)
+    }
     const lathe = (mat: Material, x: number, y: number, z: number, profile: number[][], tessellation = 16) =>
       collect(CreateLathe('Carved profile', {
         shape: profile.map(([r, height]) => new Vector3(r, height, 0)), tessellation, sideOrientation: Mesh.DOUBLESIDE,

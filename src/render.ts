@@ -12,9 +12,14 @@ import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder'
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder'
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder'
 import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder'
+import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder'
+import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder'
 import { Texture } from '@babylonjs/core/Materials/Textures/texture'
+import { HDRCubeTexture } from '@babylonjs/core/Materials/Textures/hdrCubeTexture'
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial'
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
+import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial'
+import { Constants } from '@babylonjs/core/Engines/constants'
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { ImportMeshAsync } from '@babylonjs/core/Loading/sceneLoader'
@@ -91,10 +96,13 @@ export class Renderer {
   private fighters?: [Model, Model]
   private rama?: LankaFighter
   private trainingTarget?: TransformNode
+  private targetHead?: TransformNode
   private readonly lanka?: LankaArena
-  private readonly trail: Mesh[] = []
-  private readonly ultimateFlash: Mesh
-  private effectBudget = 2
+  private readonly trail?: Mesh
+  private readonly contactFlash?: Mesh
+  private readonly contactMaterial?: ShaderMaterial
+  private contactTime = 0
+  private contactLifetime = .16
   private lastUltimate = false
   private time = 0
   private shake = 0
@@ -187,14 +195,42 @@ export class Renderer {
       return shaft
     }
     this.arrows = [arrow(0), arrow(1)]
-    const aura = emissive(this.scene, 'Brahmastra blue halo', new Color3(.31, .67, 1))
-    this.ultimateFlash = CreateSphere('Ultimate lighting accent', { diameter: .15, segments: 5 }, this.scene)
-    this.ultimateFlash.material = aura
-    this.ultimateFlash.setEnabled(false)
-    for (let i = 0; lanka && i < 6; i++) {
-      const streak = arrow(i + 2)
-      streak.material = i % 2 ? aura : this.bright
-      this.trail.push(streak)
+    if (lanka) {
+      const effectVertex = `attribute vec3 position; attribute vec2 uv; uniform mat4 worldViewProjection;
+        varying vec2 vUV; void main(){vUV=uv;gl_Position=worldViewProjection*vec4(position,1.);}`
+      const streak = CreatePlane('Brahmastra gold wake', { width: 1.55, height: .18 }, this.scene)
+      const material = new ShaderMaterial('Brahmastra wake', this.scene, {
+        vertexSource: effectVertex,
+        fragmentSource: `precision mediump float; varying vec2 vUV;
+          void main(){float f=pow(vUV.x,1.5); float d=abs(vUV.y-.5);
+          float shell=(1.-smoothstep(.022,.13+vUV.x*.12,d))*f;
+          float core=(1.-smoothstep(.025,.085,d))*f;
+          gl_FragColor=vec4(1.,.54+.43*core,.12+.73*core,max(.52*shell,core));}`,
+      }, { attributes: ['position', 'uv'], uniforms: ['worldViewProjection'], needAlphaBlending: true })
+      material.alphaMode = Constants.ALPHA_ADD
+      material.backFaceCulling = false
+      streak.material = material
+      streak.isPickable = false
+      streak.setEnabled(false)
+      this.trail = streak
+      const flash = CreatePlane('Directional impact shards', { size: 1 }, this.scene)
+      const contact = new ShaderMaterial('Impact shards', this.scene, {
+        vertexSource: effectVertex,
+        fragmentSource: `precision mediump float; varying vec2 vUV; uniform float phase; uniform vec3 tint;
+          void main(){vec2 p=(vUV-.5)*2.; p.y*=1.22;
+          float r=length(p); float angle=atan(p.y,p.x);
+          float ray=pow(.5+.5*cos(angle*11.+.32*sin(angle*3.)),8.);
+          float front=.34+phase*.61+.08*sin(angle*7.);
+          float band=smoothstep(front-.27,front-.19,r)*(1.-smoothstep(front-.08,front,r));
+          float spark=ray*band+pow(.5+.5*cos(angle*4.+.6),16.)*(1.-smoothstep(.02,.34,r))*(1.-phase);
+          gl_FragColor=vec4(mix(tint,vec3(1.,.96,.81),clamp(spark,0.,1.)),spark*(1.-phase));}`,
+      }, { attributes: ['position', 'uv'], uniforms: ['worldViewProjection', 'phase', 'tint'], needAlphaBlending: true })
+      contact.alphaMode = Constants.ALPHA_ADD
+      flash.material = contact
+      flash.isPickable = false
+      flash.setEnabled(false)
+      this.contactFlash = flash
+      this.contactMaterial = contact
     }
     for (let i = 0; i < 40; i++) {
       const mesh = CreateSphere('Pooled spark', { diameter: .09, segments: 4 }, this.scene)
@@ -239,6 +275,18 @@ export class Renderer {
     if (this.lanka) {
       this.rama = await LankaFighter.load(this.scene)
       this.addCasters(this.rama.root)
+      const costume = this.rama.root.getChildMeshes().find(mesh => mesh.material?.name === 'Rama_Physically_Based_Surface')?.material
+      if (costume instanceof PBRMaterial) {
+        costume.reflectionTexture = new HDRCubeTexture(new URL('models/studio_small_09.hdr', MODEL_ROOT).href,
+          this.scene, 64, false, true, false, true)
+        costume.environmentIntensity = .26
+        if (costume.albedoTexture instanceof Texture) costume.albedoTexture.anisotropicFilteringLevel = 8
+        if (costume.bumpTexture) costume.bumpTexture.level = .83
+        const rim = new DirectionalLight('Low warm bounce on Rama', new Vector3(-.72, -.26, .45), this.scene)
+        rim.diffuse = new Color3(1, .63, .34)
+        rim.intensity = .27
+        rim.includedOnlyMeshes = this.rama.root.getChildMeshes().filter(mesh => mesh.material === costume)
+      }
       const target = new TransformNode('Timber training target', this.scene)
       const wood = new PBRMaterial('Court target hardwood', this.scene)
       wood.albedoTexture = new Texture(new URL('target-wood.webp', lankaRoot).href, this.scene)
@@ -255,13 +303,37 @@ export class Renderer {
       trim.albedoColor = new Color3(.48, .28, .126)
       trim.emissiveColor = new Color3(.065, .033, .012)
       trim.metallic = .06
-      for (let i = 0; i < 3; i++) {
-        const disc = CreateCylinder('Target ring', { height: .15 - i * .025, diameter: .82 - i * .23, tessellation: 28 }, this.scene)
-        disc.parent = target
-        disc.position.set(0, 1.18, .022 * i)
-        disc.rotation.x = Math.PI / 2
-        disc.material = i === 1 ? trim : wood
+      const foot = CreateBox('Low timber cross brace', { width: .56, height: .10, depth: .33 }, this.scene)
+      foot.material = wood
+      foot.parent = target
+      foot.position.y = .075
+      const head = new TransformNode('Practice shield pivot', this.scene)
+      head.parent = target
+      head.position.y = 1.2
+      const face = CreateCylinder('Weathered shield face', { height: .14, diameter: .77, tessellation: 40 }, this.scene)
+      face.parent = head
+      face.rotation.x = Math.PI / 2
+      face.material = wood
+      const bands = [.755, .595, .315].map((diameter, index) => {
+        const ring = CreateTorus('Brass shield band', { diameter, thickness: index ? .012 : .036, tessellation: 40 }, this.scene)
+        ring.position.z = .074
+        ring.rotation.x = Math.PI / 2
+        return ring
+      })
+      for (let i = 0; i < 12; i++) {
+        const angle = i * Math.PI / 6
+        const rivet = CreateSphere('Hammered brass rivet', { diameter: .027, segments: 5 }, this.scene)
+        rivet.position.set(Math.cos(angle) * .338, Math.sin(angle) * .338, .078)
+        bands.push(rivet)
       }
+      const boss = CreateSphere('Shield boss', { diameter: .145, segments: 12 }, this.scene)
+      boss.scaling.z = .5
+      boss.position.z = .078
+      bands.push(boss)
+      const hardware = Mesh.MergeMeshes(bands, true, true)!
+      hardware.material = trim
+      hardware.parent = head
+      this.targetHead = head
       this.trainingTarget = target
       this.addCasters(target)
       this.configure(settings)
@@ -299,10 +371,10 @@ export class Renderer {
 
   configure(settings: Settings) {
     const tiers = {
-      low: { ratio: .9, lankaRatio: .95, particles: 5, shadow: 0, effects: 2 },
-      medium: { ratio: 1.35, lankaRatio: 1.35, particles: 10, shadow: 512, effects: 3 },
-      high: { ratio: 1.65, lankaRatio: 1.85, particles: 15, shadow: 1024, effects: 5 },
-      ultra: { ratio: 2, lankaRatio: 3, particles: 23, shadow: 1536, effects: 6 },
+      low: { ratio: .9, lankaRatio: .95, particles: 5, shadow: 0 },
+      medium: { ratio: 1.35, lankaRatio: 1.35, particles: 10, shadow: 512 },
+      high: { ratio: 1.65, lankaRatio: 1.85, particles: 15, shadow: 1024 },
+      ultra: { ratio: 2, lankaRatio: 3, particles: 23, shadow: 1536 },
     }
     const preset = settings.quality === 'auto' ? 'low' : settings.quality
     const tier = tiers[preset]
@@ -311,7 +383,6 @@ export class Renderer {
     this.adaptiveResolution = Boolean(this.lanka && settings.quality === 'auto')
     this.setRenderScale(this.adaptiveResolution ? Math.min(1.15, this.scaleLimit) : this.scaleLimit)
     this.particleCount = tier.particles
-    this.effectBudget = tier.effects
     this.lanka?.quality(preset)
     this.braziers.forEach(light => light.setEnabled(preset !== 'low'))
     this.ash.forEach((mesh, i) => mesh.setEnabled(i < this.particleCount))
@@ -385,6 +456,17 @@ export class Renderer {
 
   impact(hit: Hit) {
     this.shake = hit.type === 'block' ? .032 : hit.damage > 20 ? .09 : .053
+    if (this.contactFlash && this.contactMaterial) {
+      const ultimate = hit.strike === 'special'
+      this.contactTime = 0
+      this.contactLifetime = ultimate ? .31 : .15
+      this.contactFlash.setEnabled(true)
+      this.contactFlash.position.set(hit.x, hit.y, .28)
+      this.contactFlash.scaling.setAll(ultimate ? 1.65 : hit.strike === 'punch' ? .68 : .93)
+      this.contactFlash.rotation.z = ultimate ? -.2 : hit.strike === 'punch' ? .25 : -.45
+      this.contactMaterial.setColor3('tint', hit.type === 'block' ? new Color3(.67, .79, 1) : new Color3(1, .49, .12))
+      this.contactMaterial.setFloat('phase', 0)
+    }
     const tint = hit.type === 'block' ? this.shield : hit.strike === 'special' ? this.bright : this.spark
     for (let i = 0; i < this.particleCount; i++) {
       const p = this.particles[this.cursor++ % this.particles.length]
@@ -400,12 +482,17 @@ export class Renderer {
   draw(match: Combat, seconds: number) {
     if (!this.fighters && !this.rama) return
     this.time += seconds
+    if (this.contactFlash?.isEnabled() && this.contactMaterial) {
+      this.contactMaterial.setFloat('phase', this.contactTime / this.contactLifetime)
+      this.contactTime += Math.min(seconds, .06)
+      if (this.contactTime >= this.contactLifetime) this.contactFlash.setEnabled(false)
+    }
     const [first, second] = match.fighters
     let zoom = 0
     if (this.rama && this.trainingTarget) {
       this.rama.draw(first, seconds, match.arrow, false)
       this.trainingTarget.position.set(second.x, 0, 0)
-      this.trainingTarget.rotation.z = second.stagger ? second.dir * .12 * Math.min(1, second.stagger / 15) : 0
+      if (this.targetHead) this.targetHead.rotation.y = .08 + second.dir * Math.min(1, second.stagger / 21) * .21
       zoom = this.ultimateEffects(match)
       this.lanka?.update(this.time, this.cameraX, first.x, first.y, second.x)
     } else if (this.fighters) {
@@ -418,7 +505,8 @@ export class Renderer {
     this.cameraX += (targetX - this.cameraX) * Math.min(1, seconds * 5)
     const aspect = this.engine.getRenderWidth() / Math.max(1, this.engine.getRenderHeight())
     const fit = (Math.abs(first.x - second.x) + 3.3) / (.55 * Math.max(.55, aspect))
-    const targetZ = Math.max(this.lanka ? 6.45 - zoom : 8.45, fit)
+    const proximity = Math.max(0, Math.min(1, (2.5 - Math.abs(first.x - second.x)) / 1.6))
+    const targetZ = Math.max(this.lanka ? 6.55 - .82 * proximity - zoom : 8.45, fit)
     this.camera.position.z += (targetZ - this.camera.position.z) * Math.min(1, seconds * 4)
     this.shake *= Math.pow(.005, seconds)
     this.camera.position.set(this.cameraX + Math.sin(this.time * 115) * this.shake,
@@ -456,26 +544,16 @@ export class Renderer {
   private ultimateEffects(match: Combat) {
     const fighter = match.fighters.find(f => f.move?.kind === 'special')
     const active = Boolean(fighter)
-    if (active && !this.lastUltimate) this.shake = .068
+    if (active && !this.lastUltimate) this.shake = .018
     this.lastUltimate = active
     const arrow = match.arrow
     const phase = fighter?.move?.frame ?? 0
-    this.ultimateFlash.setEnabled(Boolean(fighter && phase < 45))
-    if (fighter) {
-      this.ultimateFlash.position.set(fighter.x + fighter.dir * .46, 1.29 + fighter.y, .28)
-      this.ultimateFlash.scaling.setAll(.28 + phase / 23)
+    this.trail?.setEnabled(Boolean(arrow))
+    if (arrow && this.trail) {
+      this.trail.position.set(arrow.x - arrow.direction * .71, arrow.y, .115)
+      this.trail.rotation.z = arrow.direction === 1 ? 0 : Math.PI
     }
-    for (let i = 0; i < this.trail.length; i++) {
-      const mesh = this.trail[i]
-      mesh.setEnabled(i < this.effectBudget && Boolean(arrow))
-      if (arrow) {
-        mesh.position.set(arrow.x - arrow.direction * (.22 + i * .18), arrow.y + Math.sin(i * 1.3) * .035, .15)
-        mesh.rotation.z = Math.PI / 2
-        mesh.scaling.set(.75 - i * .06, .52 - i * .05, .85)
-
-      }
-    }
-    return fighter ? Math.sin(Math.min(1, phase / 88) * Math.PI) * .68 : 0
+    return fighter ? Math.sin(Math.min(1, phase / 82) * Math.PI) * .41 : 0
   }
 
   private drawArrow(mesh: Mesh, fighter: Fighter) {

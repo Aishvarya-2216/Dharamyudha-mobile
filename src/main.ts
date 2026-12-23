@@ -69,6 +69,7 @@ let cpu = new Opponent()
 let comingIn = false
 let loadingRequest = 0
 let accumulator = 0
+let contactHold = 0
 let displayAt = 0
 let chapterComplete = false
 let interruptedWhileLoading = false
@@ -89,6 +90,7 @@ function showDialog(next: Dialog | null) {
   controls.enable(!next && screen === 'battle')
   if (screen === 'battle' && next) {
     accumulator = 0
+    contactHold = 0
     renderer?.stop()
     if (next !== 'loading') audio.suspend()
   } else if (screen === 'battle' && renderer && match) {
@@ -205,6 +207,8 @@ function updateHud(current: Combat) {
     output.dataset.drawCalls = String(renderer.drawCalls)
     output.dataset.rawFps = renderer.fps.toFixed(2)
     output.dataset.renderScale = renderer.resolutionScale.toFixed(2)
+    output.dataset.playerX = player.x.toFixed(3)
+    output.dataset.targetX = current.fighters[1].x.toFixed(3)
   }
 }
 
@@ -232,7 +236,9 @@ function results(current: Combat) {
 function tick(seconds: number) {
   if (!renderer || !match || dialog) return
   const current = match
-  accumulator += seconds
+  const held = Math.min(seconds, contactHold)
+  contactHold -= held
+  accumulator += seconds - held
   const step = 1 / HZ
   while (accumulator >= step) {
     current.step(controls.read(), cpu.input(current))
@@ -248,6 +254,13 @@ function tick(seconds: number) {
       results(current)
       return
     }
+    if (lankaRules && current.events.some(hit => hit.strike !== 'special')) {
+      // Show the authored contact pose before a slow render frame skips into recovery.
+      contactHold = 2 / HZ
+      accumulator = 0
+      displayAt = current.frame
+      break
+    }
   }
   if (current.frame >= displayAt) {
     updateHud(current)
@@ -262,6 +275,7 @@ function resetFight() {
   match.practiceGuard = guard
   cpu = new Opponent()
   accumulator = 0
+  contactHold = 0
   displayAt = 0
   prepareHud()
 }
