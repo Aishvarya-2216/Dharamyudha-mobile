@@ -1,3 +1,4 @@
+import { enableDevicePerformance } from './device-performance'
 import { ultimatePresentationBoundary } from './attack-pose'
 import { FixedClock } from './fixed-clock'
 import './style.css'
@@ -20,6 +21,8 @@ function element<T extends HTMLElement = HTMLElement>(id: string) {
 const audio = new FightAudio()
 const lankaRules = import.meta.env.PROD || new URLSearchParams(location.search).get('rules') === 'lanka'
 const settings = readSettings(lankaRules ? 'auto' : 'medium')
+const devicePerformance = enableDevicePerformance()
+if (devicePerformance) settings.fps = true
 const rules = lankaRules ? 'lanka' : 'prototype'
 const controls = new Controls(element('joystick'), element('actions'), rules)
 
@@ -256,6 +259,7 @@ function tick(seconds: number) {
     if (current.phase === 'finished') {
       updateHud(current)
       renderer.draw(current, seconds)
+      devicePerformance?.sample(seconds, { fps: renderer.fps, drawCalls: renderer.drawCalls, renderSize: renderer.renderSize, resolutionScale: renderer.resolutionScale, quality: settings.quality })
       results(current)
       return
     }
@@ -276,6 +280,7 @@ function tick(seconds: number) {
     displayAt = current.frame + 3
   }
   renderer.draw(current, seconds)
+      devicePerformance?.sample(seconds, { fps: renderer.fps, drawCalls: renderer.drawCalls, renderSize: renderer.renderSize, resolutionScale: renderer.resolutionScale, quality: settings.quality })
 }
 
 function resetFight() {

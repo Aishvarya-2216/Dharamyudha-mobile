@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'Dharmayudha',
   webDir: 'dist',
   backgroundColor: '#100f0c',
-  ios: { contentInset: 'never', backgroundColor: '#100f0c' },
+  ios: { contentInset: 'never', backgroundColor: '#100f0c', webContentsDebuggingEnabled: process.env.VITE_DEVICE_PERFORMANCE === '1' },
   android: { backgroundColor: '#100f0c' },
 }
 
