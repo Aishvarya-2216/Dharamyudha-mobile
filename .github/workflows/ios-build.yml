@@ -1,0 +1,108 @@
+name: Build unsigned iPhone IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: Game branch, tag or commit to compile
+        required: true
+        default: lanka-battlefield
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-unsigned-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ios-build:
+    runs-on: macos-26
+    timeout-minutes: 40
+    env:
+      CAP_TELEMETRY_DISABLED: '1'
+      VITE_DEVICE_PERFORMANCE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Select and record Xcode
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_26.6.app/Contents/Developer
+          mkdir -p artifacts
+          xcodebuild -version | tee artifacts/toolchain.txt
+          xcrun --sdk iphoneos --show-sdk-version | tee -a artifacts/toolchain.txt
+          node --version | tee -a artifacts/toolchain.txt
+          git rev-parse HEAD | tee artifacts/source-commit.txt
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Check and test
+        run: |
+          npm run check
+          npm test
+      - name: Build web assets with device diagnostics
+        run: npm run build
+      - name: Synchronize Capacitor iOS
+        run: npx cap sync ios
+      - name: Compile unsigned Release for physical iPhone
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/ios \
+            -resultBundlePath build/ios-build.xcresult \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY= DEVELOPMENT_TEAM= \
+            build 2>&1 | tee artifacts/xcodebuild.log
+      - name: Verify bundle, native binaries and embedded assets
+        run: python3 tools/ios/verify-app.py build/ios/Build/Products/Release-iphoneos/App.app
+      - name: Package and verify unsigned IPA
+        shell: bash
+        run: |
+          mkdir -p build/package/Payload
+          ditto build/ios/Build/Products/Release-iphoneos/App.app build/package/Payload/App.app
+          ditto -c -k --norsrc --keepParent build/package/Payload artifacts/Dharmayudha.ipa
+          python3 tools/ios/verify-app.py build/package/Payload/App.app --ipa artifacts/Dharmayudha.ipa
+          shasum -a 256 artifacts/Dharmayudha.ipa | tee artifacts/Dharmayudha.ipa.sha256
+      - name: Upload unsigned IPA
+        id: ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: Dharmayudha-iOS-unsigned
+          path: |
+            artifacts/Dharmayudha.ipa
+            artifacts/Dharmayudha.ipa.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+      - name: Summarize device build
+        env:
+          ARTIFACT_URL: ${{ steps.ipa.outputs.artifact-url }}
+        run: |
+          cat artifacts/verification.md >> "$GITHUB_STEP_SUMMARY"
+          printf '\n[Download unsigned IPA artifact](%s)\n' "$ARTIFACT_URL" >> "$GITHUB_STEP_SUMMARY"
+          printf '\nRequires personal signing in Sideloadly before installation. No device performance test was run by CI.\n' >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Dharmayudha-iOS-build-report
+          path: |
+            artifacts/*.json
+            artifacts/*.md
+            artifacts/*.txt
+            artifacts/*.log
+          if-no-files-found: warn
+          retention-days: 7
