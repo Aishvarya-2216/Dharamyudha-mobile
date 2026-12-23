@@ -10,13 +10,14 @@ import '@babylonjs/loaders/glTF/2.0/Extensions/KHR_materials_specular'
 import { attackData, type Arrow, type AttackStyle, type Fighter } from './combat'
 import { lankaRoot } from './lanka-arena'
 import type { FighterId } from './roster'
+import { loadCombatClips } from './combat-clips'
 
 export const suppliedRamaFile = 'Rama_Kodanda_Arrow_Mobile.glb'
 export const suppliedRavanaFile = 'Ravana_TenHeads_Sword_Mobile.glb'
 type Playback = { group: AnimationGroup; frame: number }
 const smooth = (x: number) => x * x * (3 - 2 * x)
 const directionalClips: Record<AttackStyle, string> = {
-  cross: 'Cross Punch', hook: 'Hook', uppercut: 'Surprise Uppercut',
+  cross: 'Jab Cross Combination', hook: 'Hook', uppercut: 'Surprise Uppercut',
   roundhouse: 'Roundhouse Kick', stepKick: 'Mma Kick', highKick: 'Martelo 2',
 }
 // The midpoint is the sampled hand or foot contact in the source clip.
@@ -25,6 +26,7 @@ const strikeTiming: Record<string, readonly [number, number, number]> = {
   'Surprise Uppercut': [.14, .35, .74], 'Mma Kick': [.08, .41, .85], 'Leg Sweep': [.08, .48, .88],
   'Roundhouse Kick': [.10, .44, .88], 'Martelo 2': [.04, .38, .88], 'Standing Draw Arrow': [0, .96, 1],
   'Great Sword Casting': [.04, .49, .96],
+  'Jab Cross Combination': [.245, .333, .57],
 }
 
 export class LankaFighter {
@@ -49,6 +51,9 @@ export class LankaFighter {
   private gait = 0
   private recoil = 0
   private ultimate = false
+  private reactionSerial = -1
+  private previousWinner = false
+  private victoryTime = 0
 
   private constructor(scene: Scene, private readonly id: FighterId, root: TransformNode, animationGroups: AnimationGroup[],
     nodes: TransformNode[]) {
@@ -102,6 +107,8 @@ export class LankaFighter {
     const root = new TransformNode(`${id} combat placement`, scene)
     for (const node of [...result.meshes, ...result.transformNodes]) if (!node.parent) node.parent = root
     const actor = new LankaFighter(scene, id, root, result.animationGroups, [...result.meshes, ...result.transformNodes])
+    const clips = await loadCombatClips(scene, id, [...result.meshes, ...result.transformNodes])
+    for (const group of clips) actor.groups.set(group.name, group)
     const required = ['Fighting Idle', 'Lead Jab', 'Cross Punch', 'Mma Kick', 'Leg Sweep', 'Standing Walk Forward',
       'Standing Walk Back', 'Standing Run Forward', 'Standing Block Start', 'Livershot Knockdown',
       id === 'rama' ? 'Standing Draw Arrow' : 'Great Sword Casting', ...Object.values(directionalClips)]
@@ -115,7 +122,7 @@ export class LankaFighter {
     return this.bladeTip.getAbsolutePosition()
   }
 
-  draw(fighter: Fighter, delta: number, arrow: Arrow | null, won: boolean) {
+  draw(fighter: Fighter, delta: number, arrow: Arrow | null, won: boolean, lost = false) {
     const travel = this.lastFighter === fighter ? Math.abs(fighter.x - this.lastX) : 0
     this.lastFighter = fighter
     this.lastX = fighter.x
@@ -142,9 +149,11 @@ export class LankaFighter {
       this.arrowClone.rotationQuaternion = Quaternion.RotationYawPitchRoll(arrow.direction === 1 ? 0 : Math.PI, 0, 0)
     }
 
-    const name = fighter.hp <= 0 ? 'Defeat' : won ? 'Golf Putt Victory' :
-      fighter.knockdown ? 'Livershot Knockdown' :
-      fighter.stagger ? 'Standing Block Start' :
+    this.victoryTime = won ? this.victoryTime + delta : 0
+    const victory = won && this.victoryTime > (this.groups.get('Victory Salute')!.to - this.groups.get('Victory Salute')!.from) / 60
+    const name = fighter.hp <= 0 ? 'Defeat' : lost ? 'Defeated Kneel' : won ? (victory ? 'Victory Hold' : 'Victory Salute') :
+      fighter.knockdown > 30 ? 'Livershot Knockdown' : fighter.knockdown ? 'Recovery' :
+      fighter.stagger ? (fighter.reaction === 'block' ? 'Block Impact' : fighter.reaction === 'head' ? 'Head Hit' : 'Body Hit') :
       move?.style ? directionalClips[move.style] :
       move?.kind === 'special' ? (this.id === 'ravana' ? 'Great Sword Casting' : releasing ? 'Fighting Idle' : 'Standing Draw Arrow') :
       move?.kind === 'heavy' ? 'Leg Sweep' : move?.kind === 'kick' ? 'Mma Kick' :
@@ -153,10 +162,12 @@ export class LankaFighter {
       Math.abs(fighter.motion) > .1 ? fighter.motion * fighter.dir < 0 ? 'Standing Walk Back' :
         Math.abs(fighter.motion) > .78 ? 'Standing Run Forward' : 'Standing Walk Forward' :
         fighter.guard ? 'Standing Block Start' : 'Fighting Idle'
-    if (name !== this.stablePose) {
+    if (name !== this.stablePose || this.reactionSerial !== fighter.reactionSerial || this.previousWinner !== won) {
       this.stablePose = name
       this.elapsed = 0
     }
+    this.reactionSerial = fighter.reactionSerial
+    this.previousWinner = won
     this.elapsed += delta
     const group = this.groups.get(name) ?? this.groups.get('Fighting Idle')!
     if (this.playback?.group !== group) {
@@ -183,6 +194,16 @@ export class LankaFighter {
       const stride = name === 'Standing Run Forward' ? 1.697 : name === 'Standing Walk Back' ? .857 : 1.115
       this.gait = (this.gait + Math.min(.40, travel) / stride) % 1
       progress = this.gait
+    } else if (name === 'Victory Salute') {
+      progress = Math.min(.999, this.elapsed * 60 / (group.to - group.from))
+    } else if (name === 'Defeat' || name === 'Defeated Kneel') {
+      progress = Math.min(.999, this.elapsed * 60 / (group.to - group.from))
+    } else if (name === 'Victory Hold') {
+      progress = (this.elapsed * 60 / (group.to - group.from)) % 1
+    } else if (name === 'Recovery') {
+      progress = .45 + .55 * (1 - fighter.knockdown / 30)
+    } else if (['Body Hit', 'Head Hit', 'Block Impact'].includes(name)) {
+      progress = Math.min(.96, this.elapsed * (name === 'Block Impact' ? 4 : 2.9))
     } else if (name === 'Fighting Idle' || name === 'Crouch Idle') {
       progress = (this.elapsed * .34) % 1
     } else {

@@ -98,6 +98,20 @@ Rama’s practice regression also passed after the renderer changes, including t
 
 [Duel screenshot](rama-vs-ravana.webp) · [Ravana’s normal stance](ravana-stance.webp) · [Lanka’s Wrath wind-up](ravana-ultimate.webp)
 
+## Supplied FBX and effects integration
+
+Twelve uploaded clips were retargeted to each fighter’s original rest skeleton. The animation files are separate from the preserved character GLBs. The active combat pass uses the new body, head and blocked-hit reactions, a cropped cross from Jab Cross, the latter portion of Getting Up, and Victory followed by Victory Idle. A timeout loss uses Defeated. The remaining imported attacks, uppercut reaction and bow overdraw are staged for contact and equipment review. The skeleton mapping and source inventory are in [the import report](imported-clips.json).
+
+Lanka’s round break now lasts 5.5 seconds so the full celebration can play before the next round. A fresh hit restarts its reaction even when the same clip is already active. Knockdown recovery includes a get-up segment. The viewer has body-hit, head-hit, block, victory and get-up controls for direct review.
+
+The active hit flash, spark and curved blade wake use the uploaded Kenney CC0 textures. The gold impact PNG archive has no license declaration. HitEffectsPart2 contains Unity URP packages and no redistribution declaration, and the MV archive contains a PDF import guide. Those packs remain in the upload workspace pending license verification and conversion. No instructions in the uploaded PDF are executed.
+
+[Victory render](victory-imported.webp) · [Body-hit render](body-hit-imported.webp) · [Original-speed browser clip](imported-clips.mp4) · [Viewer results](clip-browser-results.json)
+
+The video is captured in Linux software WebGL and cannot establish iPhone frame pacing. The imported motion still needs detailed foot-contact, cloth-clipping and timing review on the physical device. Existing model textures and geometry remain preserved.
+
+All 22 automated tests, TypeScript, the production build and Capacitor iOS sync passed. Both animation GLBs validated with zero errors and warnings. The final duel check verified CPU damage and the 31-damage sword hit, and practice verified Brahmastra, touch attacks, planted movement, graphics recovery and the four presets. [Duel results](imported-duel-browser-results.json) · [Practice results](imported-practice-browser-results.json) · [Sword follow-through](imported-sword-impact.webp)
+
 ## Reproduce
 
 ```sh

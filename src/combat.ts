@@ -59,6 +59,8 @@ export interface Fighter {
   crouch: boolean
   guard: boolean
   stagger: number
+  reaction: 'body' | 'head' | 'block'
+  reactionSerial: number
   knockdown: number
   dodge: number
   dodgeDir: number
@@ -101,7 +103,7 @@ export type Phase = 'ready' | 'active' | 'round-over' | 'finished'
 function fighter(id: FighterId, side: 0 | 1): Fighter {
   return {
     id, x: side === 0 ? -1 : 1, y: 0, vy: 0, dir: side === 0 ? 1 : -1, hp: 100, energy: 50,
-    motion: 0, jumpHeld: false, jumpBuffer: 0, crouch: false, guard: false, stagger: 0, knockdown: 0, dodge: 0, dodgeDir: 0,
+    motion: 0, jumpHeld: false, jumpBuffer: 0, crouch: false, guard: false, stagger: 0, reaction: 'body', reactionSerial: 0, knockdown: 0, dodge: 0, dodgeDir: 0,
     recoil: 0, move: null, buffer: [], combo: 0, comboUntil: 0,
   }
 }
@@ -174,7 +176,7 @@ export class Combat {
       this.roundWinner = first.hp === second.hp ? null : first.hp > second.hp ? 0 : 1
       if (this.roundWinner !== null) this.wins[this.roundWinner]++
       this.phase = 'round-over'
-      this.phaseFrames = 130
+      this.phaseFrames = this.rules === 'lanka' ? 330 : 130
       this.arrow = null
     }
   }
@@ -372,11 +374,13 @@ export class Combat {
     const damage = blocked ? (kind === 'special' ? 3 : 0) : attack.damage
     to.hp = Math.max(0, to.hp - damage)
     to.stagger = blocked ? 10 : attack.stun
+    to.reaction = blocked ? 'block' : attack.height === 'high' ? 'head' : 'body'
+    to.reactionSerial++
     const plantedTarget = this.rules === 'lanka' && this.mode === 'practice' && side === 0
     to.recoil = plantedTarget ? 0 : attack.push * direction * (blocked ? 1.7 : 4.8) / roster[to.id].weight
     to.move = null
     if (!blocked) {
-      to.knockdown = attack.knockdown || !to.hp ? Math.max(36, attack.stun) : 0
+      to.knockdown = attack.knockdown || !to.hp ? Math.max(this.rules === 'lanka' ? 84 : 36, attack.stun) : 0
       from.combo++
       from.comboUntil = this.frame + attack.stun + 9
     }

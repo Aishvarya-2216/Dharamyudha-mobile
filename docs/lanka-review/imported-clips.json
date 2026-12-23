@@ -1,0 +1,126 @@
+{
+  "rama": {
+    "Body Hit": {
+      "source": "Hit To Body.fbx",
+      "frames": 41,
+      "bones": 65
+    },
+    "Head Hit": {
+      "source": "Hit On Back Of Head.fbx",
+      "frames": 111,
+      "bones": 65
+    },
+    "Block Impact": {
+      "source": "Body Block.fbx",
+      "frames": 104,
+      "bones": 65
+    },
+    "Uppercut Hit": {
+      "source": "Receiving An Uppercut.fbx",
+      "frames": 51,
+      "bones": 65
+    },
+    "Victory Salute": {
+      "source": "Victory.fbx",
+      "frames": 136,
+      "bones": 65
+    },
+    "Victory Hold": {
+      "source": "Victory Idle.fbx",
+      "frames": 57,
+      "bones": 65
+    },
+    "Recovery": {
+      "source": "Getting Up (1).fbx",
+      "frames": 251,
+      "bones": 65
+    },
+    "Defeated Kneel": {
+      "source": "Defeated.fbx",
+      "frames": 203,
+      "bones": 65
+    },
+    "Jab Cross Combination": {
+      "source": "Jab Cross.fbx",
+      "frames": 60,
+      "bones": 65
+    },
+    "Forward Kick": {
+      "source": "Kicking.fbx",
+      "frames": 67,
+      "bones": 65
+    },
+    "Sword Slash": {
+      "source": "Great Sword Slash.fbx",
+      "frames": 107,
+      "bones": 65
+    },
+    "Bow Overdraw": {
+      "source": "Standing Aim Overdraw.fbx",
+      "frames": 114,
+      "bones": 65
+    }
+  },
+  "ravana": {
+    "Body Hit": {
+      "source": "Hit To Body.fbx",
+      "frames": 41,
+      "bones": 65
+    },
+    "Head Hit": {
+      "source": "Hit On Back Of Head.fbx",
+      "frames": 111,
+      "bones": 65
+    },
+    "Block Impact": {
+      "source": "Body Block.fbx",
+      "frames": 104,
+      "bones": 65
+    },
+    "Uppercut Hit": {
+      "source": "Receiving An Uppercut.fbx",
+      "frames": 51,
+      "bones": 65
+    },
+    "Victory Salute": {
+      "source": "Victory.fbx",
+      "frames": 136,
+      "bones": 65
+    },
+    "Victory Hold": {
+      "source": "Victory Idle.fbx",
+      "frames": 57,
+      "bones": 65
+    },
+    "Recovery": {
+      "source": "Getting Up (1).fbx",
+      "frames": 251,
+      "bones": 65
+    },
+    "Defeated Kneel": {
+      "source": "Defeated.fbx",
+      "frames": 203,
+      "bones": 65
+    },
+    "Jab Cross Combination": {
+      "source": "Jab Cross.fbx",
+      "frames": 60,
+      "bones": 65
+    },
+    "Forward Kick": {
+      "source": "Kicking.fbx",
+      "frames": 67,
+      "bones": 65
+    },
+    "Sword Slash": {
+      "source": "Great Sword Slash.fbx",
+      "frames": 107,
+      "bones": 65
+    },
+    "Bow Overdraw": {
+      "source": "Standing Aim Overdraw.fbx",
+      "frames": 114,
+      "bones": 65
+    }
+  }
+}

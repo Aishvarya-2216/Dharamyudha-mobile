@@ -23,6 +23,29 @@ function close(match: Combat) {
 }
 
 describe('Lanka battle rules', () => {
+  it('distinguishes hit reactions and leaves enough time for a victory celebration', () => {
+    const match = new Combat('rama', 'fight', 'lanka')
+    run(match, 108)
+    close(match)
+    run(match, 8, { presses: ['punch'] })
+    expect(match.fighters[1].reaction).toBe('head')
+    expect(match.fighters[1].reactionSerial).toBe(1)
+    run(match, 35)
+    close(match)
+    run(match, 12, { presses: ['kick'] }, { block: true })
+    expect(match.fighters[1].reaction).toBe('block')
+    run(match, 45)
+    close(match)
+    match.fighters[1].hp = 1
+    run(match, 8, { presses: ['punch'] })
+    expect(match.phase).toBe('round-over')
+    expect(match.roundWinner).toBe(0)
+    run(match, 270)
+    expect(match.phase).toBe('round-over')
+    run(match, 61)
+    expect(match.phase).toBe('ready')
+  })
+
   it('holds both fighters at contact without sliding through each other', () => {
     const match = new Combat('rama', 'fight', 'lanka')
     run(match, 108)

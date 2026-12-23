@@ -218,6 +218,18 @@ export class Renderer {
       streak.setEnabled(false)
       this.trail = streak
       const sword = streak.clone('Ravana blade wake')!
+      const slashTexture = new Texture(new URL('weapon-slash.png', lankaRoot).href, this.scene)
+      slashTexture.wrapU = slashTexture.wrapV = Texture.CLAMP_ADDRESSMODE
+      const slashMaterial = new ShaderMaterial('Kenney blade arc', this.scene, {
+        vertexSource: effectVertex,
+        fragmentSource: `precision mediump float; varying vec2 vUV; uniform sampler2D slash;
+          void main(){vec4 s=texture2D(slash,vUV);gl_FragColor=vec4(1.,.75,.34,s.a*.66);}`,
+      }, { attributes: ['position', 'uv'], uniforms: ['worldViewProjection'], samplers: ['slash'], needAlphaBlending: true })
+      slashMaterial.setTexture('slash', slashTexture)
+      slashMaterial.alphaMode = Constants.ALPHA_ADD
+      slashMaterial.backFaceCulling = false
+      sword.material = slashMaterial
+      sword.scaling.y = 3
       sword.setEnabled(false)
       this.swordTrail = sword
       this.scene.onAfterAnimationsObservable.add(() => this.drawSwordTrail())
@@ -225,14 +237,20 @@ export class Renderer {
       const contact = new ShaderMaterial('Impact shards', this.scene, {
         vertexSource: effectVertex,
         fragmentSource: `precision mediump float; varying vec2 vUV; uniform float phase; uniform vec3 tint;
-          void main(){vec2 p=(vUV-.5)*2.; p.y*=1.22;
-          float r=length(p); float angle=atan(p.y,p.x);
-          float ray=pow(.5+.5*cos(angle*11.+.32*sin(angle*3.)),8.);
-          float front=.34+phase*.61+.08*sin(angle*7.);
-          float band=smoothstep(front-.27,front-.19,r)*(1.-smoothstep(front-.08,front,r));
-          float spark=ray*band+pow(.5+.5*cos(angle*4.+.6),16.)*(1.-smoothstep(.02,.34,r))*(1.-phase);
-          gl_FragColor=vec4(mix(tint,vec3(1.,.96,.81),clamp(spark,0.,1.)),spark*(1.-phase));}`,
-      }, { attributes: ['position', 'uv'], uniforms: ['worldViewProjection', 'phase', 'tint'], needAlphaBlending: true })
+          uniform sampler2D star; uniform sampler2D sparks;
+          void main(){vec2 uv=(vUV-.5)/( .58 + .65*phase)+.5;
+          vec4 core=texture2D(star,uv); vec4 shard=texture2D(sparks,uv);
+          float fade=1.-smoothstep(.18,1.,phase);
+          float burst=core.a*(1.-smoothstep(.0,.65,phase));
+          float streak=shard.a*fade;
+          float intensity=max(burst,streak);
+          gl_FragColor=vec4(mix(tint,vec3(1.,.97,.87),burst*.85),intensity*fade);}`,
+      }, { attributes: ['position', 'uv'], uniforms: ['worldViewProjection', 'phase', 'tint'], samplers: ['star', 'sparks'], needAlphaBlending: true })
+      for (const [sampler, file] of [['star', 'hit-star.png'], ['sparks', 'hit-spark.png']]) {
+        const texture = new Texture(new URL(file, lankaRoot).href, this.scene)
+        texture.wrapU = texture.wrapV = Texture.CLAMP_ADDRESSMODE
+        contact.setTexture(sampler, texture)
+      }
       contact.alphaMode = Constants.ALPHA_ADD
       flash.material = contact
       flash.isPickable = false
@@ -241,7 +259,8 @@ export class Renderer {
       this.contactMaterial = contact
     }
     for (let i = 0; i < 40; i++) {
-      const mesh = CreateSphere('Pooled spark', { diameter: .09, segments: 4 }, this.scene)
+      const mesh = lanka ? CreatePlane('Pooled contact streak', { width: .015, height: .14 }, this.scene)
+        : CreateSphere('Pooled spark', { diameter: .09, segments: 4 }, this.scene)
       mesh.material = this.spark
       mesh.isPickable = false
       mesh.setEnabled(false)
@@ -492,6 +511,7 @@ export class Renderer {
       p.life = .19 + Math.random() * .27
       p.mesh.position.set(hit.x, hit.y, .12)
       p.velocity.set((Math.random() - .5) * 5.2, .8 + Math.random() * 3.1, (Math.random() - .5) * 3.4)
+      if (this.lanka) p.mesh.rotation.z = -Math.atan2(p.velocity.x, p.velocity.y)
       p.mesh.material = tint
       p.mesh.setEnabled(true)
     }
@@ -508,8 +528,8 @@ export class Renderer {
     const [first, second] = match.fighters
     let zoom = 0
     if (this.lankaActors) {
-      this.lankaActors[0].draw(first, seconds, first.id === 'rama' ? match.arrow : null, match.roundWinner === 0)
-      this.lankaActors[1]?.draw(second, seconds, second.id === 'rama' ? match.arrow : null, match.roundWinner === 1)
+      this.lankaActors[0].draw(first, seconds, first.id === 'rama' ? match.arrow : null, match.roundWinner === 0, match.roundWinner === 1)
+      this.lankaActors[1]?.draw(second, seconds, second.id === 'rama' ? match.arrow : null, match.roundWinner === 1, match.roundWinner === 0)
       this.trainingTarget?.position.set(second.x, 0, 0)
       if (this.targetHead) this.targetHead.rotation.y = .08 + second.dir * Math.min(1, second.stagger / 21) * .21
       zoom = this.ultimateEffects(match)
@@ -527,7 +547,7 @@ export class Renderer {
     const fit = (Math.abs(first.x - second.x) + (duel ? 3.85 : 3.3)) / (.55 * Math.max(.55, aspect))
     const proximity = Math.max(0, Math.min(1, (2.5 - Math.abs(first.x - second.x)) / 1.6))
     const sword = this.lanka && match.fighters.find(fighter => fighter.id === 'ravana' && fighter.move?.kind === 'special')?.move
-    const overhead = sword ? Math.sin(Math.min(1, sword.frame / 68) * Math.PI) : 0
+    const overhead = match.roundWinner !== null ? .65 : sword ? Math.sin(Math.min(1, sword.frame / 68) * Math.PI) : 0
     const targetZ = Math.max(this.lanka ? 6.55 - (duel ? .48 : .82) * proximity - zoom + overhead * .95 : 8.45, fit)
     if (!this.cameraReady && this.lanka) {
       this.cameraX = targetX

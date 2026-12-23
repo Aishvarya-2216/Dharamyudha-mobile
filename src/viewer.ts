@@ -16,6 +16,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import { ImportMeshAsync } from '@babylonjs/core/Loading/sceneLoader'
 import { GLTFLoaderAnimationStartMode } from '@babylonjs/loaders/glTF/glTFFileLoader'
 import { keepRamaAnimationsInPlace, suppliedRamaFile } from './lanka-fighter'
+import { loadCombatClips } from './combat-clips'
 import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent'
 import '@babylonjs/loaders/glTF/2.0/glTFLoader'
 import '@babylonjs/loaders/glTF/2.0/Extensions/EXT_texture_webp'
@@ -142,6 +143,7 @@ async function showRama() {
   for (const mesh of asset.meshes) mesh.isPickable = false
   const animations = new Map(asset.animationGroups.map(clip => [clip.name, clip]))
   if (supplied) {
+    for (const clip of await loadCombatClips(scene, 'rama', [...asset.meshes, ...asset.transformNodes])) animations.set(clip.name, clip)
     for (const [label, clip] of Object.entries({ Idle: 'Fighting Idle', Walk: 'Standing Walk Forward', Attack: 'Cross Punch', Draw: 'Standing Draw Arrow' })) {
       const group = animations.get(clip)
       if (!group) throw new Error('The supplied Rama is missing ' + clip)
@@ -151,7 +153,7 @@ async function showRama() {
   for (const button of clips) {
     const name = button.dataset.animation!
     if (animations.has(name)) continue
-    if (name === 'Draw' && !supplied) {
+    if ((name === 'Draw' || ['Body Hit', 'Head Hit', 'Block Impact', 'Victory Salute', 'Recovery'].includes(name)) && !supplied) {
       button.hidden = true
       continue
     }
@@ -234,6 +236,14 @@ async function showRama() {
   })
   function play(name: string) {
     currentClip = name
+    if (name === 'Victory Salute') {
+      camera.setTarget(new Vector3(0, 1.12, 0))
+      camera.radius = 4.75
+    }
+    if (name === 'Recovery') {
+      camera.setTarget(new Vector3(0, .65, 0))
+      camera.radius = 5.3
+    }
     for (const node of weapon) node.setEnabled(supplied ? name === 'Draw' : name !== 'Neutral')
     for (const clip of new Set(animations.values())) clip.stop()
     const group = animations.get(name)
