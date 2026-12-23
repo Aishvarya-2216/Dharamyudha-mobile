@@ -84,6 +84,8 @@ The close camera, relit Rama, weathered sandstone, and textured timber and brass
 
 The montage trims and speeds up footage captured in software-rendered Chromium to show the actions in a short clip. The footage cannot establish frame pacing on an iPhone 17.
 
+All 19 automated tests passed. The final Chromium run verified that forward hold kept Rama at x=0.180 and the dummy at x=1.000. The cross, kick, and Brahmastra reduced the dummy to 92, 90 and 77 health in separate trials. Capacitor iOS sync passed. [Browser results](combat-presentation-browser-results.json)
+
 ## Reproduce
 
 ```sh
