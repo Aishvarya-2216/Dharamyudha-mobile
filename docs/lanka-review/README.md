@@ -74,6 +74,16 @@ On a 3× mobile display at the default preset resolution, Auto now keeps the 3D 
 
 [Updated arena render](court-sharp.webp) · [Browser regression results](render-clarity-browser-results.json)
 
+## Close-range combat and art pass
+
+The practice target stays anchored when Rama approaches or hits it. Rama settles into stance when the collision stops his forward travel, and walk and run animation phases track distance travelled. Melee contact briefly holds the pose for readability, including when the browser renders multiple simulation ticks in one frame. Brahmastra now uses a gold arrow wake, an angular impact flash and an earlier return to stance. The sphere used in the previous cast has been removed.
+
+The close camera, relit Rama, weathered sandstone, and textured timber and brass target were reviewed in motion. Rama’s supplied model is preserved. This pass emphasizes details already present in its textures. The face, hair, jewellery, cloth, and authored foot placement still require artist review before approval.
+
+[Close-range strike](court-contact.webp) · [Brahmastra draw](brahmastra-gold.webp) · [18-second combat montage](rama-combat-review.mp4)
+
+The montage trims and speeds up footage captured in software-rendered Chromium to show the actions in a short clip. The footage cannot establish frame pacing on an iPhone 17.
+
 ## Reproduce
 
 ```sh
