@@ -1,6 +1,6 @@
 # Unsigned physical-iPhone build
 
-Run **Build unsigned iPhone IPA** in GitHub Actions (`.github/workflows/ios-build.yml`). The workflow is registered on `main`; its `source_ref` input selects the actual game branch/tag/commit, defaulting to `lanka-battlefield`. CI checks out and records that exact revision. Only the workflow definition is needed on the otherwise unchanged `main` branch.
+Run **Build unsigned iPhone IPA** in GitHub Actions (`.github/workflows/ios-build.yml`). The workflow is registered on `main`; its `source_ref` input selects the actual game branch/tag/commit, defaulting to `main`. CI checks out and records that exact revision. The workflow, verifier and diagnostics are also available on `main`; application gameplay is unchanged.
 
 The standard GitHub-hosted `macos-26` runner uses Xcode 26.6 and Node 24. It installs the lockfile with `npm ci`, checks TypeScript, runs the full test suite, builds production web assets, and runs `npx cap sync ios`.
 

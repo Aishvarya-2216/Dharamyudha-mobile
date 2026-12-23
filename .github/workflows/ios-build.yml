@@ -6,7 +6,7 @@ on:
       source_ref:
         description: Game branch, tag or commit to compile
         required: true
-        default: lanka-battlefield
+        default: main
         type: string
 
 permissions:
