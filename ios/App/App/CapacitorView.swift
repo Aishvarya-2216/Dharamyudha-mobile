@@ -12,7 +12,6 @@ public struct CapacitorView: UIViewControllerRepresentable {
 
 final class GameViewController: CAPBridgeViewController {
     override var prefersStatusBarHidden: Bool { true }
-    override var prefersHomeIndicatorAutoHidden: Bool { true }
 
     override func viewDidLoad() {
         super.viewDidLoad()
