@@ -1,5 +1,5 @@
 import { Color3 } from '@babylonjs/core/Maths/math.color'
-import { Vector3 } from '@babylonjs/core/Maths/math.vector'
+import { Vector3, Vector4 } from '@babylonjs/core/Maths/math.vector'
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial'
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial'
@@ -10,7 +10,6 @@ import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder'
 import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder'
 import { CreateLathe } from '@babylonjs/core/Meshes/Builders/latheBuilder'
 import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder'
-import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder'
 import { Mesh } from '@babylonjs/core/Meshes/mesh'
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer'
 import type { Material } from '@babylonjs/core/Materials/material'
@@ -36,6 +35,17 @@ void main() {
  vec2 p = (vUV - .5) * 2.;
  float fall = 1. - smoothstep(.08, 1., dot(p,p));
  gl_FragColor = vec4(.11,.062,.042,fall*fall*.42);
+}`
+const sealFragment = `precision mediump float;
+varying vec2 vUV;
+void main() {
+ vec2 p = (vUV - .5) * 2.;
+ float r = length(p);
+ float angle = atan(p.y, p.x);
+ float lotus = .44 + .045 * cos(angle * 8.);
+ float dist = min(min(abs(r - .86), abs(r - .78)), min(abs(r - lotus), abs(r - .19)));
+ float ink = 1. - smoothstep(.009, .009 + max(fwidth(r), .005), dist);
+ gl_FragColor = vec4(.33,.202,.103,ink*.74);
 }`
 
 const noise = `float noise(vec2 p) {
@@ -87,6 +97,7 @@ export class LankaArena {
       const mat = new PBRMaterial(name, scene)
       mat.albedoTexture = tex(prefix + '-stone', tiling)
       mat.albedoColor = tint
+      mat.directIntensity = .86
       const normal = tex(prefix + '-normal', tiling)
       normal.gammaSpace = false
       normal.level = .5
@@ -127,7 +138,7 @@ export class LankaArena {
 
     const floor = CreateGround('Unobstructed sandstone court', { width: 27, height: 11, subdivisions: 18 }, scene)
     floor.position.z = 1.7
-    floor.material = stone('Sandstone paving', 'court', new Color3(1, .91, .79), 5)
+    floor.material = stone('Sandstone paving', 'court', new Color3(1, .89, .77), 3.6)
     floor.receiveShadows = true
     floor.isPickable = false
     const floorPositions = floor.getVerticesData(VertexBuffer.PositionKind)!
@@ -140,8 +151,8 @@ export class LankaArena {
     }
     floor.setVerticesData(VertexBuffer.ColorKind, floorLight)
 
-    const blocks = stone('Fortress masonry', 'wall', new Color3(.62, .53, .46))
-    const mold = stone('Weathered carved sandstone', 'wall', new Color3(.94, .72, .49))
+    const blocks = stone('Fortress masonry', 'court', new Color3(.65, .55, .48))
+    const mold = stone('Weathered carved sandstone', 'wall', new Color3(.64, .50, .37))
     const relief = new PBRMaterial('Carved lion relief', scene)
     relief.albedoTexture = tex('lion-relief')
     relief.albedoColor = new Color3(.88, .73, .57)
@@ -167,7 +178,11 @@ export class LankaArena {
       return mesh
     }
     const box = (mat: Material, x: number, y: number, z: number, width: number, height: number, depth: number) =>
-      collect(CreateBox('Sandstone course', { width, height, depth }, scene), mat, x, y, z)
+      collect(CreateBox('Sandstone course', { width, height, depth, faceUV: [
+        new Vector4(0, 0, width * .85, height * .85), new Vector4(.16, 0, .16 + width * .85, height * .85),
+        new Vector4(0, .15, depth * .85, .15 + height * .85), new Vector4(.2, 0, .2 + depth * .85, height * .85),
+        new Vector4(0, 0, width * .85, depth * .85), new Vector4(0, 0, width * .85, depth * .85),
+      ] }, scene), mat, x, y, z)
     const lathe = (mat: Material, x: number, y: number, z: number, profile: number[][], tessellation = 16) =>
       collect(CreateLathe('Carved profile', {
         shape: profile.map(([r, height]) => new Vector3(r, height, 0)), tessellation, sideOrientation: Mesh.DOUBLESIDE,
@@ -199,8 +214,8 @@ export class LankaArena {
     }
 
     for (const side of [-1, 1]) {
-      const x = side * 5.92
-      const z = -2.10
+      const x = side * 7.35
+      const z = -2.30
       for (const [y, w, h] of [[.08, 1.41, .15], [.22, 1.26, .15], [.37, 1.14, .16], [1.01, .96, 1.2],
         [1.66, 1.15, .16], [1.81, 1.02, .13], [4.13, 1.09, .16], [4.32, 1.29, .18], [4.51, 1.45, .23]]) {
         box(y === 1.01 ? blocks : mold, x, y, z, w, h, w * .87)
@@ -248,14 +263,12 @@ export class LankaArena {
       }
     }
 
-    for (const diameter of [2.36, 2.29, 1.78, .61]) {
-      collect(CreateTorus('Inlaid courtyard seal', { diameter, thickness: .013, tessellation: 55 }, scene), bronze, 0, .008, .35)
-    }
-    for (let i = 0; i < 16; i++) {
-      const angle = i * Math.PI / 8
-      const stamp = box(bronze, Math.cos(angle) * .74, .007, .35 + Math.sin(angle) * .74, .32, .007, .016)
-      stamp.rotation.y = -angle
-    }
+    const seal = CreateGround('Inlaid courtyard seal', { width: 2.7, height: 2.7 }, scene)
+    seal.position.set(0, .014, .35)
+    seal.material = new ShaderMaterial('Courtyard inlay', scene, { vertexSource: vertex, fragmentSource: sealFragment },
+      { attributes: ['position', 'uv'], uniforms: ['worldViewProjection'], needAlphaBlending: true })
+    seal.isPickable = false
+    seal.freezeWorldMatrix()
     for (const batch of batches.values()) {
       const mesh = Mesh.MergeMeshes(batch, true, true)
       if (mesh) {

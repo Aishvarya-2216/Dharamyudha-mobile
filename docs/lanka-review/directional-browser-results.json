@@ -1,0 +1,37 @@
+{
+  "viewport": [
+    874,
+    402
+  ],
+  "device": "Linux Chromium, SwiftShader software WebGL 2",
+  "presets": [
+    {
+      "quality": "low",
+      "medianFps": 4.05,
+      "drawCalls": 20
+    },
+    {
+      "quality": "medium",
+      "medianFps": 4.28,
+      "drawCalls": 28
+    },
+    {
+      "quality": "high",
+      "medianFps": 3.78,
+      "drawCalls": 33
+    },
+    {
+      "quality": "ultra",
+      "medianFps": 3.45,
+      "drawCalls": 33
+    }
+  ],
+  "firstFrameHudMs": 7113,
+  "autoRenderScale": 0.6,
+  "ultimateHit": 77,
+  "forwardCross": 92,
+  "multitouchCancellation": true,
+  "touchKick": 90,
+  "graphicsRecovery": true,
+  "passed": true
+}

@@ -50,6 +50,24 @@ The original preview was reported to lag while steering and stop during play on 
 
 The Chromium regression used the same landscape viewport with 3× pixel density. It verified simultaneous steering and Punch, touch cancellation, a landed Kick, and a forced WebGL loss followed by Resume and another successful Brahmastra. Auto reduced the canvas scale to 0.44 in software WebGL. These are behavior and fallback checks. The physical iPhone 17 retest remains pending. [Hotfix browser results](ios17-hotfix-browser-results.json)
 
+## Directional combat and arena pass
+
+| Stick at button press | Punch | Kick |
+| --- | --- | --- |
+| Neutral | Jab | Front kick |
+| Toward target | Advancing cross | Advancing roundhouse |
+| Away from target | Retreating hook | Retreating kick |
+| Up | Uppercut | High kick |
+| Down | Jab | Sweep |
+
+Directional input is captured when an attack is pressed, before the next simulation frame. Toward and away follow Rama’s facing. Up has a short grace period so an attack pressed just after the stick can take priority over a ground jump. A confirmed jab can chain into a cross or kick. Combo state no longer switches out a strike clip when it lands. Contact times are tied to samples from the supplied animations; some grounded variants share source footage with different travel or combat timing.
+
+This pass raised the automatic resolution floor from 44% to 58% of the canvas’s CSS dimensions unless the selected resolution caps it lower. It tightened the camera at close range, moved the pillars toward the frame edges, replaced overlapping seal geometry with an antialiased inlay, corrected masonry texture scale, and added a wood albedo to the practice target. The practice arena still uses a distant matte, and the original character art and source animation limitations remain visible.
+
+All 18 automated tests and the production browser regression passed. In the 3× emulated landscape viewport, the held-joystick cross, neutral kick, and Brahmastra reduced the target to 92, 90, and 77 health respectively in separate trials. TypeScript, the production build, and Capacitor iOS sync also passed. Frame rate was measured in software-rendered Chromium. The physical iPhone verification remains pending. [Browser results](directional-browser-results.json)
+
+[Arena screenshot](court-directional.webp) · [Brahmastra screenshot](brahmastra-directional.webp)
+
 ## Reproduce
 
 ```sh

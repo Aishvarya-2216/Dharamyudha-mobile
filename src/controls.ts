@@ -8,7 +8,7 @@ const TOUCH_ACTIONS = ['punch', 'kick', 'weapon', 'special', 'dodge']
 export class Controls {
   private keys = new Set<string>()
   private pointers = new Map<number, string>()
-  private pending: Button[] = []
+  private pending: NonNullable<Input['presses']>[number][] = []
   private steering: number | null = null
   private bounds: DOMRect | null = null
   private readonly thumb: HTMLElement | null
@@ -28,7 +28,7 @@ export class Controls {
       if (!action && !movement.has(event.code)) return
       event.preventDefault()
       this.keys.add(event.code)
-      if (action && !event.repeat) this.pending.push(action)
+      if (action && !event.repeat) this.press(action)
     })
     window.addEventListener('keyup', event => this.keys.delete(event.code))
     window.addEventListener('blur', () => this.clear())
@@ -61,7 +61,7 @@ export class Controls {
         button.setPointerCapture(event.pointerId)
         this.pointers.set(event.pointerId, action)
         button.classList.add('pressed')
-        if (TOUCH_ACTIONS.includes(action)) this.pending.push(action as Button)
+        if (TOUCH_ACTIONS.includes(action)) this.press(action as Button)
       }
       const release = (event: PointerEvent) => {
         this.pointers.delete(event.pointerId)
@@ -70,7 +70,7 @@ export class Controls {
       button.addEventListener('pointerdown', pointer)
       for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) button.addEventListener(type, release)
       button.addEventListener('click', event => {
-        if (this.active && event.detail === 0 && TOUCH_ACTIONS.includes(action)) this.pending.push(action as Button)
+        if (this.active && event.detail === 0 && TOUCH_ACTIONS.includes(action)) this.press(action as Button)
       })
     })
   }
@@ -81,16 +81,31 @@ export class Controls {
   }
 
   read(): Input {
-    const has = (...codes: string[]) => codes.some(code => this.keys.has(code))
     const pressed = this.pending
     this.pending = []
     return {
-      move: this.x || Number(has('KeyD', 'ArrowRight')) - Number(has('KeyA', 'ArrowLeft')),
-      jump: this.y < -.56 || has('KeyW', 'ArrowUp'),
-      crouch: this.y > .48 || has('KeyS', 'ArrowDown'),
-      block: this.rules === 'prototype' && (has('KeyU', 'ShiftLeft', 'ShiftRight') || [...this.pointers.values()].includes('block')),
+      move: this.horizontal(),
+      jump: this.vertical() > 0,
+      crouch: this.vertical() < 0,
+      block: this.rules === 'prototype' && (this.has('KeyU', 'ShiftLeft', 'ShiftRight') || [...this.pointers.values()].includes('block')),
       presses: pressed,
     }
+  }
+
+  private has(...codes: string[]) { return codes.some(code => this.keys.has(code)) }
+
+  private horizontal() {
+    return this.x || Number(this.has('KeyD', 'ArrowRight')) - Number(this.has('KeyA', 'ArrowLeft'))
+  }
+
+  private vertical() {
+    if (this.y < -.56 || this.has('KeyW', 'ArrowUp')) return 1
+    if (this.y > .48 || this.has('KeyS', 'ArrowDown')) return -1
+    return 0
+  }
+
+  private press(button: Button) {
+    this.pending.push(this.rules === 'lanka' ? { button, move: this.horizontal(), vertical: this.vertical() } : button)
   }
 
   private clear() {

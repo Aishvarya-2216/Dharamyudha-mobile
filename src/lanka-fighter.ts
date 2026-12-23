@@ -5,12 +5,22 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import type { Scene } from '@babylonjs/core/scene'
 import { GLTFLoaderAnimationStartMode } from '@babylonjs/loaders/glTF/glTFFileLoader'
 import '@babylonjs/loaders/glTF/2.0/Extensions/KHR_materials_specular'
-import { attackData, type Arrow, type Fighter } from './combat'
+import { attackData, type Arrow, type AttackStyle, type Fighter } from './combat'
 import { lankaRoot } from './lanka-arena'
 
 export const suppliedRamaFile = 'Rama_Kodanda_Arrow_Mobile.glb'
 type Playback = { group: AnimationGroup; frame: number }
 const smooth = (x: number) => x * x * (3 - 2 * x)
+const directionalClips: Record<AttackStyle, string> = {
+  cross: 'Cross Punch', hook: 'Hook', uppercut: 'Surprise Uppercut',
+  roundhouse: 'Roundhouse Kick', stepKick: 'Mma Kick', highKick: 'Martelo 2',
+}
+// The midpoint is the sampled hand or foot contact in the source clip.
+const strikeTiming: Record<string, readonly [number, number, number]> = {
+  'Lead Jab': [.06, .28, .74], 'Cross Punch': [.12, .57, .89], 'Hook': [.15, .42, .80],
+  'Surprise Uppercut': [.14, .35, .74], 'Mma Kick': [.08, .41, .85], 'Leg Sweep': [.08, .48, .88],
+  'Roundhouse Kick': [.10, .44, .88], 'Martelo 2': [.04, .38, .88], 'Standing Draw Arrow': [0, .96, 1],
+}
 
 export class LankaFighter {
   readonly root: TransformNode
@@ -63,8 +73,8 @@ export class LankaFighter {
     for (const node of [...result.meshes, ...result.transformNodes]) if (!node.parent) node.parent = root
     const actor = new LankaFighter(scene, root, result.animationGroups, [...result.meshes, ...result.transformNodes])
     const required = ['Fighting Idle', 'Lead Jab', 'Cross Punch', 'Mma Kick', 'Leg Sweep', 'Standing Walk Forward',
-      'Standing Walk Back', 'Standing Block Start', 'Livershot Knockdown',
-      'Standing Draw Arrow']
+      'Standing Walk Back', 'Standing Run Forward', 'Standing Block Start', 'Livershot Knockdown',
+      'Standing Draw Arrow', ...Object.values(directionalClips)]
     for (const name of required) if (!actor.groups.has(name)) throw new Error(`Missing supplied Rama clip: ${name}`)
     return actor
   }
@@ -76,7 +86,7 @@ export class LankaFighter {
     else this.facing += (targetYaw - this.facing) * Math.min(1, delta * 15)
     this.root.rotation.y = this.facing
     const move = fighter.move
-    const attack = move && attackData(fighter.id, move.kind, 'lanka')
+    const attack = move && attackData(fighter.id, move.kind, 'lanka', move.style)
     this.ultimate = move?.kind === 'special'
     this.recoil = this.ultimate && move && attack
       ? Math.max(0, move.frame - attack.startup + 1) : 0
@@ -93,13 +103,14 @@ export class LankaFighter {
     const name = fighter.hp <= 0 ? 'Defeat' : won ? 'Golf Putt Victory' :
       fighter.knockdown ? 'Livershot Knockdown' :
       fighter.stagger ? 'Standing Block Start' :
+      move?.style ? directionalClips[move.style] :
       move?.kind === 'special' ? 'Standing Draw Arrow' :
       move?.kind === 'heavy' ? 'Leg Sweep' : move?.kind === 'kick' ? 'Mma Kick' :
-      move ? (fighter.combo ? 'Cross Punch' : 'Lead Jab') :
-      fighter.guard ? 'Standing Block Start' : fighter.y > .07 ? 'Jumping' :
-      fighter.crouch ? 'Crouch Idle' : Math.abs(fighter.motion) > .1
-        ? fighter.motion * fighter.dir < 0 ? 'Standing Walk Back' : 'Standing Walk Forward'
-        : 'Fighting Idle'
+      move ? 'Lead Jab' :
+      fighter.y > .07 ? 'Jumping' : fighter.crouch ? 'Crouch Idle' :
+      Math.abs(fighter.motion) > .1 ? fighter.motion * fighter.dir < 0 ? 'Standing Walk Back' :
+        Math.abs(fighter.motion) > .78 ? 'Standing Run Forward' : 'Standing Walk Forward' :
+        fighter.guard ? 'Standing Block Start' : 'Fighting Idle'
     if (name !== this.stablePose) {
       this.stablePose = name
       this.elapsed = 0
@@ -117,17 +128,18 @@ export class LankaFighter {
     const pose = this.playback!
     let progress: number
     if (move && attack && name === group.name && !fighter.stagger && !fighter.knockdown) {
-      const impact = this.ultimate ? .96 : .38
+      const [start, impact, end] = strikeTiming[name] ?? [0, .4, 1]
       progress = move.frame <= attack.startup
-        ? impact * move.frame / attack.startup
-        : impact + (1 - impact) * (move.frame - attack.startup) / (attack.active + attack.recovery)
-    } else if (name.startsWith('Standing Walk') || name === 'Fighting Idle' || name === 'Crouch Idle') {
-      progress = (this.elapsed * (name.startsWith('Standing Walk') ? 1.2 : .32)) % 1
+        ? start + (impact - start) * move.frame / attack.startup
+        : impact + (end - impact) * (move.frame - attack.startup) / (attack.active + attack.recovery)
+    } else if (name.startsWith('Standing Walk') || name === 'Standing Run Forward' || name === 'Fighting Idle' || name === 'Crouch Idle') {
+      const rate = name === 'Standing Run Forward' ? 1.50 : name.startsWith('Standing Walk') ? 1.25 : .34
+      progress = (this.elapsed * rate) % 1
     } else {
       progress = Math.min(.998, this.elapsed * (name === 'Standing Block Start' ? 3.4 : .95))
     }
     pose.frame = group.from + (group.to - group.from) * Math.min(.999, progress)
-    this.mix = Math.min(1, this.mix + delta * 12)
+    this.mix = Math.min(1, this.mix + delta * (move ? 22 : 12))
     const weight = smooth(this.mix)
     if (this.previous) {
       this.previous.group.setWeightForAllAnimatables(1 - weight).goToFrame(this.previous.frame, true)

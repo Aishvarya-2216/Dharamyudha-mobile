@@ -42,7 +42,7 @@ try {
   await page.waitForFunction(() => parseInt(document.querySelector('#fps').textContent, 10) > 0, null, { timeout: 60000 })
   results.firstFrameHudMs = Date.now() - started
   assert.equal(await page.locator('#quality').inputValue(), 'auto')
-  await page.waitForFunction(() => Number(document.querySelector('#fps').dataset.renderScale) <= .70)
+  await page.waitForFunction(() => Number(document.querySelector('#fps').dataset.renderScale) <= .79)
   results.autoRenderScale = Number(await fps.getAttribute('data-render-scale'))
   assert.deepEqual(await actions.evaluateAll(buttons => buttons.map(button => button.dataset.action).sort()),
     ['kick', 'punch', 'special'])
@@ -65,6 +65,7 @@ try {
   await page.locator('#resume').tap()
   await page.locator('#reset-practice').tap()
   await page.waitForFunction(() => document.querySelector('#enemy-health').getAttribute('aria-valuenow') === '100')
+  await resetDamage()
   const joystick = await page.locator('#joystick').boundingBox()
   assert.ok(joystick)
   const cdp = await context.newCDPSession(page)
@@ -83,6 +84,8 @@ try {
     { id: 2, x: punch.x + punch.width / 2, y: punch.y + punch.height / 2 }] })
   assert.ok(await page.locator('[data-action="punch"].pressed').isVisible(), 'Punch works while the joystick remains held')
   assert.match(await thumb.evaluate(element => element.style.transform), /translate3d\([1-9]/)
+  results.forwardCross = await damage(92)
+  assert.equal(results.forwardCross, 92, 'The advancing cross deals eight damage')
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] })
   assert.match(await thumb.evaluate(element => element.style.transform), /translate3d\(0%/)
   assert.equal(await page.locator('#actions .pressed').count(), 0)

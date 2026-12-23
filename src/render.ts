@@ -23,7 +23,7 @@ import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent'
 import type { Combat, Fighter, Hit } from './combat'
 import { roster, type FighterId } from './roster'
 import type { Settings } from './settings'
-import { LankaArena } from './lanka-arena'
+import { LankaArena, lankaRoot } from './lanka-arena'
 import { LankaFighter } from './lanka-fighter'
 
 const MODEL_ROOT = new URL(import.meta.env.BASE_URL, document.baseURI)
@@ -153,8 +153,8 @@ export class Renderer {
       this.scene.fogDensity = .012
       fill.diffuse = new Color3(.59, .68, .91)
       fill.groundColor = new Color3(.48, .31, .25)
-      fill.intensity = 1.04
-      this.sun.intensity = 2.55
+      fill.intensity = .83
+      this.sun.intensity = 2.33
       this.sun.diffuse = new Color3(1, .74, .49)
     } else {
     const sunDisc = CreateSphere('Sun', { diameter: 5.4, segments: 12 }, this.scene)
@@ -239,7 +239,9 @@ export class Renderer {
       this.addCasters(this.rama.root)
       const target = new TransformNode('Timber training target', this.scene)
       const wood = new PBRMaterial('Court target hardwood', this.scene)
-      wood.albedoColor = new Color3(.27, .139, .069)
+      wood.albedoTexture = new Texture(new URL('target-wood.webp', lankaRoot).href, this.scene)
+      wood.albedoColor = new Color3(.70, .54, .42)
+      wood.emissiveColor = new Color3(.035, .022, .012)
       wood.metallic = 0
       wood.roughness = .79
       const post = CreateBox('Target stand', { width: .18, height: 1.4, depth: .21 }, this.scene)
@@ -247,8 +249,10 @@ export class Renderer {
       post.parent = target
       post.position.y = .7
       const trim = wood.clone('Target ring brass')
-      trim.albedoColor = new Color3(.57, .335, .158)
-      trim.metallic = .26
+      trim.albedoTexture = null
+      trim.albedoColor = new Color3(.48, .28, .126)
+      trim.emissiveColor = new Color3(.065, .033, .012)
+      trim.metallic = .06
       for (let i = 0; i < 3; i++) {
         const disc = CreateCylinder('Target ring', { height: .15 - i * .025, diameter: .82 - i * .23, tessellation: 28 }, this.scene)
         disc.parent = target
@@ -301,8 +305,8 @@ export class Renderer {
     const preset = settings.quality === 'auto' ? 'low' : settings.quality
     const tier = tiers[preset]
     const ratio = Math.min(window.devicePixelRatio || 1, tier.ratio)
-    this.scaleLimit = (settings.quality === 'auto' ? Math.min(window.devicePixelRatio || 1, 1.15) : ratio) * settings.resolution
-    this.setRenderScale(this.lanka && settings.quality === 'auto' ? Math.min(.70, this.scaleLimit) : this.scaleLimit)
+    this.scaleLimit = (settings.quality === 'auto' ? Math.min(window.devicePixelRatio || 1, 1.25) : ratio) * settings.resolution
+    this.setRenderScale(this.lanka && settings.quality === 'auto' ? Math.min(.79, this.scaleLimit) : this.scaleLimit)
     this.particleCount = tier.particles
     this.effectBudget = tier.effects
     this.lanka?.quality(preset)
@@ -340,7 +344,7 @@ export class Renderer {
     const fps = this.measuredFrames / this.measuredTime
     this.measuredTime = this.measuredFrames = 0
     this.stableSamples = fps >= 55 ? this.stableSamples + 1 : 0
-    const minimum = Math.min(this.scaleLimit, .44)
+    const minimum = Math.min(this.scaleLimit, .58)
     if (fps < 44 && this.renderScale > minimum) {
       this.setRenderScale(Math.max(minimum, this.renderScale * (fps < 28 ? .76 : .88)))
     } else if (this.stableSamples >= 6 && this.renderScale < this.scaleLimit) {
@@ -408,7 +412,7 @@ export class Renderer {
     this.cameraX += (targetX - this.cameraX) * Math.min(1, seconds * 5)
     const aspect = this.engine.getRenderWidth() / Math.max(1, this.engine.getRenderHeight())
     const fit = (Math.abs(first.x - second.x) + 3.3) / (.55 * Math.max(.55, aspect))
-    const targetZ = Math.max(this.lanka ? 7.05 - zoom : 8.45, fit)
+    const targetZ = Math.max(this.lanka ? 6.45 - zoom : 8.45, fit)
     this.camera.position.z += (targetZ - this.camera.position.z) * Math.min(1, seconds * 4)
     this.shake *= Math.pow(.005, seconds)
     this.camera.position.set(this.cameraX + Math.sin(this.time * 115) * this.shake,

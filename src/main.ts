@@ -35,11 +35,11 @@ if (lankaRules) {
   element('player-energy').setAttribute('aria-label', 'Player ultimate meter')
   element('enemy-energy').setAttribute('aria-label', 'Opponent ultimate meter')
   element('guide-attacks').textContent = 'Punch and kick'
-  element('guide-attacks-detail').textContent = 'Tap Punch or Kick. Keyboard J or K.'
+  element('guide-attacks-detail').textContent = 'Tap Punch or Kick for a jab or front kick. Hold toward for a cross or roundhouse, away for a hook or retreating kick, or up for an uppercut or high kick. Down plus Kick sweeps low. Keyboard J or K.'
   element('guide-guard').textContent = 'Block'
   element('guide-guard-detail').textContent = 'Move away from your opponent to block.'
   element('guide-combos').textContent = 'Ultimate and combos'
-  element('guide-combos-detail').textContent = 'Tap Ultimate or press I when the meter is full. Link a confirmed Punch into Kick, then Ultimate.'
+  element('guide-combos-detail').textContent = 'After a jab lands, tap Punch again for a cross or Kick for a follow-up. Tap Ultimate or press I when the meter is full.'
 }
 const modal = element('modal')
 const header = element('site-header')

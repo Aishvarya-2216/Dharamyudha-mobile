@@ -23,6 +23,45 @@ function close(match: Combat) {
 }
 
 describe('Lanka battle rules', () => {
+  it('keeps the direction sampled on press and mirrors moves when Rama changes sides', () => {
+    const match = new Combat('rama', 'practice', 'lanka')
+    close(match)
+    match.step({ move: -1, presses: [{ button: 'punch', move: 1, vertical: 0 }] })
+    expect(match.fighters[0].move?.style).toBe('cross')
+    expect(run(match, 12)).toMatchObject([{ damage: 8 }])
+
+    const mirrored = new Combat('rama', 'practice', 'lanka')
+    mirrored.fighters[0].x = .48
+    mirrored.fighters[1].x = -.48
+    mirrored.step({ presses: [{ button: 'kick', move: -1, vertical: 0 }] })
+    expect(mirrored.fighters[0].move?.style).toBe('roundhouse')
+    expect(run(mirrored, 17)).toMatchObject([{ damage: 12 }])
+  })
+
+  it('gives an up attack priority over jumping and does not jump again on a held stick', () => {
+    const match = new Combat('rama', 'practice', 'lanka')
+    close(match)
+    run(match, 2, { jump: true })
+    match.step({ jump: true, presses: [{ button: 'punch', move: 0, vertical: 1 }] })
+    expect(match.fighters[0].move?.style).toBe('uppercut')
+    expect(run(match, 52, { jump: true })).toMatchObject([{ damage: 9 }])
+    expect(match.fighters[0].y).toBe(0)
+    match.step()
+    run(match, 7, { jump: true })
+    expect(match.fighters[0].y).toBeGreaterThan(0)
+    run(match, 70, { jump: true })
+    expect(match.fighters[0].y).toBe(0)
+  })
+
+  it('keeps a jab active on contact and converts a confirmed follow-up to a cross', () => {
+    const match = new Combat('rama', 'practice', 'lanka')
+    close(match)
+    expect(run(match, 8, { presses: ['punch'] })).toMatchObject([{ damage: 6 }])
+    expect(match.fighters[0].move?.style).toBeUndefined()
+    expect(run(match, 15, { presses: ['punch'] })).toMatchObject([{ damage: 8 }])
+    expect(match.fighters[0].combo).toBe(2)
+  })
+
   it('blocks when retreating on either side and releases guard when moving forward', () => {
     const match = new Combat('rama', 'fight', 'lanka')
     run(match, 108)

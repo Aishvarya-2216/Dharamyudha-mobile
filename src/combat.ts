@@ -3,13 +3,26 @@ import { roster, type Attack, type Button, type FighterId, type Strike } from '.
 export const HZ = 60
 export const LANKA_ULTIMATE_COST = 100
 export type CombatRules = 'prototype' | 'lanka'
+export type AttackStyle = 'cross' | 'hook' | 'uppercut' | 'roundhouse' | 'stepKick' | 'highKick'
+type AttackPress = { button: Button; move: number; vertical: -1 | 0 | 1 }
 const lankaUltimates: Record<FighterId, Attack> = {
   rama: { ...roster.rama.attacks.special, startup: 46, active: 1, recovery: 30 },
   ravana: { ...roster.ravana.attacks.special, startup: 44, active: 9, recovery: 44 },
 }
 
-export function attackData(id: FighterId, kind: Strike, rules: CombatRules): Attack {
-  return rules === 'lanka' && kind === 'special' ? lankaUltimates[id] : roster[id].attacks[kind]
+const ramaStyles: Record<AttackStyle, Partial<Attack> & { travel: number }> = {
+  cross: { startup: 9, recovery: 14, reach: 1.24, damage: 8, travel: .32 },
+  hook: { startup: 10, recovery: 17, reach: 1.13, damage: 8, travel: -.12 },
+  uppercut: { startup: 12, recovery: 18, height: 'high', reach: 1.10, damage: 9, travel: .10 },
+  roundhouse: { startup: 15, recovery: 22, reach: 1.58, damage: 12, travel: .34 },
+  stepKick: { startup: 12, recovery: 20, reach: 1.46, damage: 9, travel: -.12 },
+  highKick: { startup: 14, recovery: 22, height: 'high', reach: 1.39, damage: 12, travel: .10 },
+}
+
+export function attackData(id: FighterId, kind: Strike, rules: CombatRules, style?: AttackStyle): Attack {
+  if (rules === 'lanka' && kind === 'special') return lankaUltimates[id]
+  const base = roster[id].attacks[kind]
+  return rules === 'lanka' && id === 'rama' && style ? { ...base, ...ramaStyles[style] } : base
 }
 export const STAGE_EDGE = 5.5
 const ROUND_FRAMES = 60 * HZ
@@ -21,10 +34,11 @@ export interface Input {
   jump?: boolean
   crouch?: boolean
   block?: boolean
-  presses?: readonly Button[]
+  presses?: readonly (Button | AttackPress)[]
 }
 interface Move {
   kind: Strike
+  style?: AttackStyle
   frame: number
   contacted: boolean
   confirmed: boolean
@@ -38,6 +52,8 @@ export interface Fighter {
   hp: number
   energy: number
   motion: number
+  jumpHeld: boolean
+  jumpBuffer: number
   crouch: boolean
   guard: boolean
   stagger: number
@@ -46,7 +62,7 @@ export interface Fighter {
   dodgeDir: number
   recoil: number
   move: Move | null
-  buffer: { kind: Strike | 'dodge'; expires: number }[]
+  buffer: { kind: Strike | 'dodge'; style?: AttackStyle; expires: number }[]
   combo: number
   comboUntil: number
 }
@@ -83,7 +99,7 @@ export type Phase = 'ready' | 'active' | 'round-over' | 'finished'
 function fighter(id: FighterId, side: 0 | 1): Fighter {
   return {
     id, x: side === 0 ? -1 : 1, y: 0, vy: 0, dir: side === 0 ? 1 : -1, hp: 100, energy: 50,
-    motion: 0, crouch: false, guard: false, stagger: 0, knockdown: 0, dodge: 0, dodgeDir: 0,
+    motion: 0, jumpHeld: false, jumpBuffer: 0, crouch: false, guard: false, stagger: 0, knockdown: 0, dodge: 0, dodgeDir: 0,
     recoil: 0, move: null, buffer: [], combo: 0, comboUntil: 0,
   }
 }
@@ -178,12 +194,25 @@ export class Combat {
     f.motion = 0
     f.guard = false
     f.crouch = false
+    if (this.rules === 'lanka') {
+      f.jumpBuffer = input.jump && !f.jumpHeld && !f.y && !f.move ? 4 : Math.max(0, f.jumpBuffer - 1)
+      f.jumpHeld = Boolean(input.jump)
+    }
+    const jump = this.rules === 'lanka' ? f.jumpBuffer === 1 : input.jump
     f.energy = Math.min(100, f.energy + .075)
     f.buffer = f.buffer.filter(entry => entry.expires >= this.frame)
-    for (const button of input.presses ?? []) {
+    for (const press of input.presses ?? []) {
+      const { button, move, vertical } = typeof press === 'string'
+        ? { button: press, move: input.move ?? 0, vertical: input.crouch ? -1 : input.jump ? 1 : 0 } : press
       if (this.rules === 'lanka' && (button === 'weapon' || button === 'dodge')) continue
-      const kind = input.crouch && button === 'kick' ? 'heavy' : button
-      if (f.buffer.length < 4) f.buffer.push({ kind, expires: this.frame + BUFFER })
+      const kind = vertical < 0 && button === 'kick' ? 'heavy' : button
+      const toward = move * f.dir
+      let style: AttackStyle | undefined
+      if (this.rules === 'lanka' && f.id === 'rama' && !f.y) {
+        if (kind === 'punch') style = vertical > 0 ? 'uppercut' : toward > .35 ? 'cross' : toward < -.35 ? 'hook' : undefined
+        if (kind === 'kick') style = vertical > 0 ? 'highKick' : toward > .35 ? 'roundhouse' : toward < -.35 ? 'stepKick' : undefined
+      }
+      if (f.buffer.length < 4) f.buffer.push({ kind, style, expires: this.frame + BUFFER })
     }
     f.x = clamp(f.x + f.recoil / HZ, -STAGE_EDGE, STAGE_EDGE)
     f.recoil *= .87
@@ -203,14 +232,19 @@ export class Combat {
     const character = roster[f.id]
     if (f.move) {
       f.move.frame++
-      const attack = attackData(f.id, f.move.kind, this.rules)
+      const attack = attackData(f.id, f.move.kind, this.rules, f.move.style)
+      if (f.move.style && f.move.frame <= attack.startup) {
+        f.x = clamp(f.x + f.dir * ramaStyles[f.move.style].travel / attack.startup, -STAGE_EDGE, STAGE_EDGE)
+      }
       if (f.move.frame >= attack.startup + attack.active + attack.recovery) f.move = null
     }
     if (f.buffer.length) {
-      const { kind } = f.buffer[0]
-      const attack = f.move && attackData(f.id, f.move.kind, this.rules)
+      const { kind, style } = f.buffer[0]
+      const attack = f.move && attackData(f.id, f.move.kind, this.rules, f.move.style)
+      const jabFollowup = this.rules === 'lanka' && f.id === 'rama' && kind === 'punch' &&
+        f.move?.kind === 'punch' && !f.move.style
       const canChain = kind !== 'dodge' && f.move?.confirmed && attack &&
-        f.move.frame >= attack.startup + attack.active && attack.chain?.includes(kind)
+        f.move.frame >= attack.startup + attack.active && (jabFollowup || attack.chain?.includes(kind))
       if (!f.move || canChain) {
         f.buffer.shift()
         if (kind === 'dodge') {
@@ -222,8 +256,9 @@ export class Combat {
         } else {
           const cost = kind === 'special' ? this.ultimateCost(f.id) : character.attacks[kind].cost ?? 0
           if (f.energy >= cost && (!f.y || kind === 'kick' || kind === 'punch')) {
+            f.jumpBuffer = 0
             f.energy -= cost
-            f.move = { kind, frame: 0, contacted: false, confirmed: false }
+            f.move = { kind, style: style ?? (jabFollowup ? 'cross' : undefined), frame: 0, contacted: false, confirmed: false }
           }
         }
       }
@@ -234,13 +269,14 @@ export class Combat {
     const retreating = this.rules === 'lanka' && movement * f.dir < -.18
     f.guard = grounded && (Boolean(input.block) || retreating)
     f.crouch = Boolean(input.crouch && grounded)
-    if (input.jump && grounded && !f.guard && !f.crouch) {
+    if (jump && grounded && !f.guard && !f.crouch) {
       f.vy = 6.2
       f.y = f.vy / HZ
     }
     if (!f.crouch) {
-      f.motion = movement * (f.guard ? .28 : 1)
-      f.x = clamp(f.x + f.motion * character.speed / HZ, -STAGE_EDGE, STAGE_EDGE)
+      f.motion = movement * (f.guard ? this.rules === 'lanka' ? .63 : .28 : 1)
+      const speed = this.rules === 'lanka' && f.id === 'rama' ? 2.6 : character.speed
+      f.x = clamp(f.x + f.motion * speed / HZ, -STAGE_EDGE, STAGE_EDGE)
     }
   }
 
@@ -296,7 +332,7 @@ export class Combat {
     const move = from.move
     if (!move || move.contacted || to.knockdown > 16 || to.dodge > 4) return null
     if (this.rules === 'lanka' && from.id === 'rama' && move.kind === 'special') return null
-    const attack = attackData(from.id, move.kind, this.rules)
+    const attack = attackData(from.id, move.kind, this.rules, move.style)
     if (move.frame < attack.startup || move.frame >= attack.startup + attack.active) return null
     const offset = (to.x - from.x) * from.dir
     const tipY = from.y + { high: 1.49, mid: 1.03, low: .27 }[attack.height]
