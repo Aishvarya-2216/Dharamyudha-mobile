@@ -30,7 +30,11 @@ check(set(orientations) == {'UIInterfaceOrientationLandscapeLeft', 'UIInterfaceO
 check(info.get('UIStatusBarHidden') is True, 'Fullscreen configuration missing')
 check(info.get('CFBundleIcons', {}).get('CFBundlePrimaryIcon', {}).get('CFBundleIconName') == 'AppIcon', 'App icon configuration missing')
 check((app / 'Assets.car').is_file(), 'Compiled asset catalog missing')
-check((app / 'LaunchScreen.storyboardc').is_dir(), 'Launch screen missing')
+launch_storyboard = info.get('UILaunchStoryboardName')
+check(launch_storyboard == 'LaunchScreen', 'Unexpected launch screen configuration')
+launch_storyboards = [app / f'{launch_storyboard}.storyboardc']
+launch_storyboards.extend(app.glob(f'*.lproj/{launch_storyboard}.storyboardc'))
+check(any(path.is_dir() for path in launch_storyboards), 'Launch screen missing')
 privacy = plist(app / 'PrivacyInfo.xcprivacy')
 check(privacy.get('NSPrivacyTracking') is False, 'Unexpected tracking declaration')
 
