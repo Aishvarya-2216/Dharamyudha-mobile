@@ -1,0 +1,12 @@
+{
+  "renderer": "Linux Chromium / SwiftShader WebGL 2",
+  "asset": "rama-mobile.glb",
+  "views": [
+    "front",
+    "side",
+    "rear",
+    "face"
+  ],
+  "errors": [],
+  "passed": true
+}

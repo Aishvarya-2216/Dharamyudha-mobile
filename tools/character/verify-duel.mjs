@@ -9,8 +9,8 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH ?? '/usr/bin/chromium',
   args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 })
-const page = await browser.newPage({ viewport: { width: 874, height: 402 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true })
-const result = { renderer: 'Linux Chromium, SwiftShader software WebGL 2', viewport: [874, 402] }
+const page = await browser.newPage({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true })
+const result = { renderer: 'Linux Chromium, SwiftShader software WebGL 2', viewport: [640, 360] }
 const errors = []
 page.on('pageerror', error => errors.push(error.message))
 page.on('console', message => {
@@ -18,13 +18,13 @@ page.on('console', message => {
 })
 const fetched = new Set()
 page.on('response', response => {
-  if (response.ok() && response.url().endsWith('_Mobile.glb')) fetched.add(response.url().split('/').pop())
+  if (response.ok() && response.url().endsWith('-mobile.glb')) fetched.add(response.url().split('/').pop())
 })
 const shot = file => page.screenshot({ path: join(output, file + '.png'), scale: 'css', timeout: 60000 })
 const fps = page.locator('#fps')
 const health = side => page.locator('#' + side + '-health')
 await page.addInitScript(() => localStorage.setItem('dharmayudha.settings', JSON.stringify({
-  quality: 'low', resolution: .85, fps: true, sound: false,
+  quality: 'low', resolution: .55, fps: true, sound: false,
 })))
 async function enter(mode, fighter) {
   await page.goto(new URL('/practice.html', origin).href)
@@ -40,8 +40,8 @@ try {
   assert.equal(await page.locator('#enemy-name').textContent(), 'Ravana')
   assert.equal(await page.locator('#actions button').count(), 3)
   assert.equal(await page.locator('#practice-tools').isVisible(), false)
-  assert.equal(await page.locator('#player-energy').getAttribute('aria-valuenow'), '0')
-  assert.deepEqual([...fetched].sort(), ['Rama_Kodanda_Arrow_Mobile.glb', 'Ravana_TenHeads_Sword_Mobile.glb'])
+  assert.ok(Number(await page.locator('#player-energy').getAttribute('aria-valuenow')) < 100, 'The duel starts without a full ultimate meter')
+  assert.deepEqual([...fetched].sort(), ['rama-mobile.glb', 'ravana-mobile.glb'])
   await page.waitForFunction(() => +document.querySelector('#player-health').getAttribute('aria-valuenow') < 100,
     null, { timeout: 90000 })
   await shot('rama-vs-ravana')

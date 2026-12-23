@@ -437,6 +437,7 @@ export class Renderer {
 
   get fps() { return this.engine.getFps() }
   get drawCalls() { return this.instrumentation.drawCallsCounter.current }
+  get fighterPresentation() { return this.lankaActors?.filter(Boolean).map(actor => actor!.presentation) ?? [] }
   get resolutionScale() { return this.renderScale }
   get renderSize() { return `${this.engine.getRenderWidth()} × ${this.engine.getRenderHeight()}` }
 
@@ -476,7 +477,7 @@ export class Renderer {
       const elapsed = lastFrame === undefined ? 0 : (now - lastFrame) / 1000
       lastFrame = now
       if (this.adaptiveResolution && elapsed > 0) this.adjustRenderScale(elapsed)
-      callback(Math.min(this.lanka ? .15 : .1, elapsed))
+      callback(Math.max(0, elapsed))
     })
   }
 

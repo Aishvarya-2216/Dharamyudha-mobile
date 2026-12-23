@@ -1,0 +1,44 @@
+<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rendered match endurance fixture</title></head><body style="margin:0;background:#151515;color:white"><button id="start">Run rendered endurance</button><output id="status"></output><canvas id="view" style="width:640px;height:360px"></canvas><script type="module">
+import { Renderer } from '/src/render.ts'
+import { Combat } from '/src/combat.ts'
+import { Opponent } from '/src/opponent.ts'
+import { readSettings } from '/src/settings.ts'
+import { FightAudio } from '/src/audio.ts'
+window.report={kind:'accelerated rendered match endurance; not real-time device performance',matches:[],errors:[],passed:false}
+const next=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+const status=document.querySelector('#status')
+window.addEventListener('error',event=>window.report.errors.push(event.message))
+window.addEventListener('unhandledrejection',event=>window.report.errors.push(String(event.reason)))
+document.querySelector('#start').onclick=async()=>{
+ try {
+ const audio=new FightAudio();audio.unlock(true)
+ const settings={...readSettings(),quality:'low',resolution:.7,sound:false}
+ let renderer
+ for(let game=0;game<50;game++) {
+   const id=game<25?'rama':'ravana'
+   const match=new Combat(id,'fight','lanka')
+   if(game%25===0){renderer?.dispose();renderer=new Renderer(document.querySelector('canvas'),true);await renderer.load(match,settings)}
+   const first=new Opponent(['easy','normal','hard'][game%3],game*2+1)
+   const second=new Opponent(['easy','normal','hard'][(game+1)%3],game*2+2)
+   let renders=0
+   while(match.phase!=='finished'&&match.frame<36000) {
+     for(let i=0;i<240&&match.phase!=='finished';i++)match.step(first.input(match,0),second.input(match,1))
+     renderer.draw(match,1/60)
+     renders++
+     await next()
+   }
+   if(match.phase!=='finished'||renders<2)throw Error('Incomplete match '+game)
+   const scene=renderer.scene
+   window.report.matches.push({index:game+1,player:id,difficulty:second.difficulty,simulationFrames:match.frame,renders,wins:match.wins,meshes:scene.meshes.length,textures:scene.textures.length,materials:scene.materials.length,heap:performance.memory?.usedJSHeapSize})
+   status.textContent='Completed '+(game+1)+'/50'
+   window.completed=game+1
+   if((game+1)%5===0){window.checkpoint=true;await new Promise(resolve=>window.resume=resolve);window.checkpoint=false}
+ }
+ window.report.audio={decodedCues:audio.buffers.size,contextState:audio.context?.state}
+ audio.suspend();renderer.dispose()
+ window.report.passed=window.report.errors.length===0&&window.report.audio.decodedCues===10
+ status.textContent=window.report.passed?'Passed':'Failed'
+ }catch(error){window.report.errors.push(error.stack);status.textContent='Failed'}
+ window.done=true
+}
+</script></body></html>

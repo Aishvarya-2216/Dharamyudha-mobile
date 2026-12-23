@@ -1,0 +1,116 @@
+{
+  "device": "Linux software WebGL, Chromium touch emulation, 640x360 at Low/55% resolution",
+  "attempts": [
+    {
+      "id": "rama",
+      "attempt": 0,
+      "renderedPoses": 6,
+      "animationFrameSpan": 61.77032580221852,
+      "passed": true
+    },
+    {
+      "id": "rama",
+      "attempt": 1,
+      "renderedPoses": 10,
+      "animationFrameSpan": 61.77032580221852,
+      "passed": true
+    },
+    {
+      "id": "rama",
+      "attempt": 2,
+      "renderedPoses": 12,
+      "animationFrameSpan": 61.77032580221852,
+      "passed": true
+    },
+    {
+      "id": "ravana",
+      "attempt": 0,
+      "renderedPoses": 5,
+      "animationFrameSpan": 138.04000453948976,
+      "passed": true
+    },
+    {
+      "id": "ravana",
+      "attempt": 1,
+      "renderedPoses": 13,
+      "animationFrameSpan": 249.24182637821548,
+      "passed": true
+    },
+    {
+      "id": "ravana",
+      "attempt": 2,
+      "renderedPoses": 11,
+      "animationFrameSpan": 237.53637144782329,
+      "passed": true
+    }
+  ],
+  "lastCast": [
+    {
+      "id": "ravana",
+      "clip": "Great Sword Casting",
+      "frame": 11.600000381469727,
+      "weaponVisible": true
+    },
+    {
+      "id": "ravana",
+      "clip": "Great Sword Casting",
+      "frame": 59.054547396573156,
+      "weaponVisible": true
+    },
+    {
+      "id": "ravana",
+      "clip": "Great Sword Casting",
+      "frame": 73.884093338793,
+      "weaponVisible": true
+    },
+    {
+      "id": "ravana",
+      "clip": "Great Sword Casting",
+      "frame": 82.78182090412487,
+      "weaponVisible": true
+    },
+    {
+      "id": "ravana",
+      "clip": "Great Sword Casting",
+      "frame": 127.27045873078433,
+      "weaponVisible": true
+    },
+    {
+      "id": "ravana",
+      "clip": "Great Sword Casting",
+      "frame": 139.1340954845602,
+      "weaponVisible": true
+    },
+    {
+      "id": "ravana",
+      "clip": "Great Sword Casting",
+      "frame": 142.10000467300415,
+      "weaponVisible": true
+    },
+    {
+      "id": "ravana",
+      "clip": "Great Sword Casting",
+      "frame": 149.64000492095948,
+      "weaponVisible": true
+    },
+    {
+      "id": "ravana",
+      "clip": "Great Sword Casting",
+      "frame": 211.09364330551838,
+      "weaponVisible": true
+    },
+    {
+      "id": "ravana",
+      "clip": "Great Sword Casting",
+      "frame": 228.6518257011067,
+      "weaponVisible": true
+    },
+    {
+      "id": "ravana",
+      "clip": "Great Sword Casting",
+      "frame": 249.136371829293,
+      "weaponVisible": true
+    }
+  ],
+  "passed": true
+}

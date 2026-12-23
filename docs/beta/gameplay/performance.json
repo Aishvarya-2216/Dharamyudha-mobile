@@ -1,0 +1,14 @@
+{
+  "renderer": "Linux Chromium / SwiftShader software WebGL 2; not iPhone performance",
+  "preset": "Ultra, resolution 100%, DPR 1, viewport 874x402",
+  "rafSamples": 21,
+  "medianFrameMs": 450,
+  "p95FrameMs": 600,
+  "drawCalls": "44",
+  "renderSize": "2 FPS \u00b7 874 \u00d7 402",
+  "fighters": "[{\"id\":\"rama\",\"clip\":\"Fighting Idle\",\"frame\":38.24999908804894,\"weaponVisible\":false},{\"id\":\"ravana\",\"clip\":\"Great Sword Casting\",\"frame\":11.600000381469727,\"weaponVisible\":true}]",
+  "errors": [],
+  "automationWallSeconds": 11.531,
+  "clipSeconds": 7.398,
+  "recording": "Original MediaRecorder timestamps retained; no video retiming. Automation wall time includes capture stop and transfer overhead."
+}

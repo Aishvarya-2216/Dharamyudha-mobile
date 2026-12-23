@@ -1,0 +1,152 @@
+{
+  "completed": 1008,
+  "maxFrames": 5035,
+  "maxCombo": 2,
+  "rows": [
+    {
+      "id": "rama",
+      "playerDifficulty": "easy",
+      "cpuDifficulty": "easy",
+      "matches": 56,
+      "playerWins": 32,
+      "totalFrames": 168351
+    },
+    {
+      "id": "rama",
+      "playerDifficulty": "easy",
+      "cpuDifficulty": "normal",
+      "matches": 56,
+      "playerWins": 0,
+      "totalFrames": 110385
+    },
+    {
+      "id": "rama",
+      "playerDifficulty": "easy",
+      "cpuDifficulty": "hard",
+      "matches": 56,
+      "playerWins": 0,
+      "totalFrames": 103792
+    },
+    {
+      "id": "rama",
+      "playerDifficulty": "normal",
+      "cpuDifficulty": "easy",
+      "matches": 56,
+      "playerWins": 56,
+      "totalFrames": 121837
+    },
+    {
+      "id": "rama",
+      "playerDifficulty": "normal",
+      "cpuDifficulty": "normal",
+      "matches": 56,
+      "playerWins": 23,
+      "totalFrames": 161824
+    },
+    {
+      "id": "rama",
+      "playerDifficulty": "normal",
+      "cpuDifficulty": "hard",
+      "matches": 56,
+      "playerWins": 4,
+      "totalFrames": 138043
+    },
+    {
+      "id": "rama",
+      "playerDifficulty": "hard",
+      "cpuDifficulty": "easy",
+      "matches": 56,
+      "playerWins": 56,
+      "totalFrames": 107018
+    },
+    {
+      "id": "rama",
+      "playerDifficulty": "hard",
+      "cpuDifficulty": "normal",
+      "matches": 56,
+      "playerWins": 56,
+      "totalFrames": 121842
+    },
+    {
+      "id": "rama",
+      "playerDifficulty": "hard",
+      "cpuDifficulty": "hard",
+      "matches": 56,
+      "playerWins": 38,
+      "totalFrames": 162703
+    },
+    {
+      "id": "ravana",
+      "playerDifficulty": "easy",
+      "cpuDifficulty": "easy",
+      "matches": 56,
+      "playerWins": 26,
+      "totalFrames": 173112
+    },
+    {
+      "id": "ravana",
+      "playerDifficulty": "easy",
+      "cpuDifficulty": "normal",
+      "matches": 56,
+      "playerWins": 2,
+      "totalFrames": 125327
+    },
+    {
+      "id": "ravana",
+      "playerDifficulty": "easy",
+      "cpuDifficulty": "hard",
+      "matches": 56,
+      "playerWins": 0,
+      "totalFrames": 108861
+    },
+    {
+      "id": "ravana",
+      "playerDifficulty": "normal",
+      "cpuDifficulty": "easy",
+      "matches": 56,
+      "playerWins": 55,
+      "totalFrames": 120331
+    },
+    {
+      "id": "ravana",
+      "playerDifficulty": "normal",
+      "cpuDifficulty": "normal",
+      "matches": 56,
+      "playerWins": 29,
+      "totalFrames": 160859
+    },
+    {
+      "id": "ravana",
+      "playerDifficulty": "normal",
+      "cpuDifficulty": "hard",
+      "matches": 56,
+      "playerWins": 2,
+      "totalFrames": 131929
+    },
+    {
+      "id": "ravana",
+      "playerDifficulty": "hard",
+      "cpuDifficulty": "easy",
+      "matches": 56,
+      "playerWins": 56,
+      "totalFrames": 102301
+    },
+    {
+      "id": "ravana",
+      "playerDifficulty": "hard",
+      "cpuDifficulty": "normal",
+      "matches": 56,
+      "playerWins": 56,
+      "totalFrames": 137601
+    },
+    {
+      "id": "ravana",
+      "playerDifficulty": "hard",
+      "cpuDifficulty": "hard",
+      "matches": 56,
+      "playerWins": 14,
+      "totalFrames": 160114
+    }
+  ],
+  "passed": true
+}

@@ -1,3 +1,4 @@
+import { configureTextureDecoder } from './texture-decoder'
 import './viewer.css'
 import { Engine } from '@babylonjs/core/Engines/engine'
 import { Scene } from '@babylonjs/core/scene'
@@ -69,6 +70,7 @@ async function showRama() {
     engine.dispose()
     throw new Error('Open this preview in a browser with WebGL 2 enabled.')
   }
+  configureTextureDecoder(engine)
   engine.maxFPS = 60
   const scene = new Scene(engine)
   scene.useRightHandedSystem = true

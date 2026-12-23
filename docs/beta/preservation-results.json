@@ -1,0 +1,20 @@
+[
+  {
+    "id": "rama",
+    "attributesCompared": 50,
+    "animationChannelsCompared": 4384,
+    "originalSha256": "93522de169f3bca1ec395450bbf8b480052f9991d4c51f39a00b4fdc0664c70d",
+    "geometryWeightsAndAnimationValuesIdentical": true,
+    "textureNote": "Original resolutions retained; UASTC encoding is lossy.",
+    "passed": true
+  },
+  {
+    "id": "ravana",
+    "attributesCompared": 40,
+    "animationChannelsCompared": 4704,
+    "originalSha256": "97790e79a56205e9557cd6747a5be0deb7ab42bb5b24ccfeb54821cd8f3295fa",
+    "geometryWeightsAndAnimationValuesIdentical": true,
+    "textureNote": "Original resolutions retained; UASTC encoding is lossy.",
+    "passed": true
+  }
+]

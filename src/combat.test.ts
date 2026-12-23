@@ -23,6 +23,34 @@ function close(match: Combat) {
 }
 
 describe('Lanka battle rules', () => {
+  it('uses ninety-second rounds by default and accepts longer match timers', () => {
+    const normal = new Combat('rama', 'fight', 'lanka')
+    run(normal, 108)
+    expect(normal.clock).toBe(90 * 60)
+    run(normal, 60)
+    expect(normal.clock).toBe(89 * 60)
+    expect(new Combat('rama', 'fight', 'lanka', 120).clock).toBe(120 * 60)
+  })
+
+  it('keeps a committed ultimate through ordinary hits and lets a low sweep interrupt it', () => {
+    const match = new Combat('rama', 'fight', 'lanka')
+    run(match, 108)
+    close(match)
+    match.fighters[0].energy = 100
+    run(match, 11, { presses: ['special'] })
+    run(match, 11, {}, { presses: ['punch'] })
+    expect(match.fighters[0].hp).toBe(92)
+    expect(match.fighters[0].move?.kind).toBe('special')
+    expect(match.fighters[0].stagger).toBe(0)
+    run(match, 110)
+    close(match)
+    match.fighters[0].energy = 100
+    run(match, 8, { presses: ['special'] })
+    const hits = run(match, 22, {}, { crouch: true, presses: ['kick'] })
+    expect(hits).toMatchObject([{ interruptedUltimate: 'rama' }])
+    expect(match.fighters[0].move).toBeNull()
+  })
+
   it('distinguishes hit reactions and leaves enough time for a victory celebration', () => {
     const match = new Combat('rama', 'fight', 'lanka')
     run(match, 108)

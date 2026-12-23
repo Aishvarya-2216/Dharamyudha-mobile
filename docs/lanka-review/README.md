@@ -112,6 +112,14 @@ The video is captured in Linux software WebGL and cannot establish iPhone frame 
 
 All 22 automated tests, TypeScript, the production build and Capacitor iOS sync passed. Both animation GLBs validated with zero errors and warnings. The final duel check verified CPU damage and the 31-damage sword hit, and practice verified Brahmastra, touch attacks, planted movement, graphics recovery and the four presets. [Duel results](imported-duel-browser-results.json) · [Practice results](imported-practice-browser-results.json) · [Sword follow-through](imported-sword-impact.webp)
 
+## Ultimate visibility and combat references
+
+Equipment visibility now runs after animation blending so older idle tracks cannot shrink the current bow or sword to zero. A fresh match clears stale blending state. The browser checks repeat each fighter’s ultimate three times, including a queued input after a punch. They assert multiple rendered poses, advancing animation frames, equipment visible through the weapon clip, and equipment hidden after recovery. [Repeated ultimate checks](ultimate-browser-results.json)
+
+The default duel round is 90 seconds. Settings offer 60, 90 or 120 seconds for the next match. An Ultimate press is buffered for up to 45 simulation frames during a preceding move. After frame 6 of startup, regular high and middle strikes deal damage without canceling the committed ultimate. Low attacks, opposing ultimates, lethal damage and early startup hits can interrupt it. An interrupted move gets a brief on-screen message. Recovery remains vulnerable.
+
+All 24 automated tests passed, including timer and interruption checks. Physical iPhone 17 performance remains unverified. [Rama draw](rama-ultimate-verified.webp) · [Ravana wind-up](ravana-ultimate-verified.webp) · [Official-source combat research](combat-research.md)
+
 ## Reproduce
 
 ```sh
