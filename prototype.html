@@ -12,6 +12,9 @@
 </head>
 <body>
   <main id="app">
+    <section id="rotate-device" class="rotate-screen" role="status" aria-live="polite" hidden>
+      <div class="rotate-card"><span aria-hidden="true">↻</span><h1>Rotate your device</h1><p>Dharmayudha plays in landscape.</p><button id="orientation-lock" class="secondary">Use landscape</button></div>
+    </section>
     <div class="backdrop" aria-hidden="true"></div>
     <div class="frame" aria-hidden="true"></div>
     <header id="site-header">
@@ -97,7 +100,7 @@
       <div id="announcement" class="announcement" aria-live="polite"></div>
       <div id="combo" class="combo" aria-live="polite"></div>
       <div id="touch-ui" class="touch-ui" hidden>
-        <div class="joystick" id="joystick" aria-label="Move left or right. Swipe up to jump or down to crouch.">
+        <div class="joystick" id="joystick" aria-label="Move left or right. Swipe up to jump, down to crouch, diagonally up to jump across opponents, or diagonally down to roll.">
           <span class="stick-direction up">▲</span><span class="stick-direction right">▶</span>
           <span class="stick-direction down">▼</span><span class="stick-direction left">◀</span>
           <span class="stick-thumb"></span>

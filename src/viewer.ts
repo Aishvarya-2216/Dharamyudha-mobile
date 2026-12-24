@@ -33,6 +33,10 @@ const views = [...document.querySelectorAll<HTMLButtonElement>('[data-view]')]
 const clips = [...document.querySelectorAll<HTMLButtonElement>('[data-animation]')]
 const graphicsDetails = document.querySelector<HTMLDetailsElement>('#graphics-diagnostics')!
 const graphicsReport = document.querySelector<HTMLElement>('#graphics-report')!
+const rotateScreen = document.querySelector<HTMLElement>('#rotate-device')!
+const landscapeQuery = window.matchMedia('(orientation: landscape)')
+const menuTabs = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')]
+const menuPanels = menuTabs.map(tab => document.getElementById(tab.getAttribute('aria-controls')!)!)
 const contextErrors: string[] = []
 const assetErrors: string[] = []
 let diagnosticsEngine: Engine | undefined
@@ -41,6 +45,39 @@ let drawCalls = 0
 let displayReady = false
 let contextLost = false
 let resizeFrame = 0
+
+function requestLandscapeLock() {
+  const orientation = window.screen.orientation as ScreenOrientation & { lock?: (value: 'landscape') => Promise<void> }
+  if (orientation?.lock) void orientation.lock('landscape').catch(() => {})
+}
+
+function updateOrientation() {
+  rotateScreen.hidden = landscapeQuery.matches
+}
+
+function selectMenuTab(active: HTMLButtonElement) {
+  menuTabs.forEach((tab, index) => {
+    const selected = tab === active
+    tab.setAttribute('aria-selected', String(selected))
+    tab.tabIndex = selected ? 0 : -1
+    menuPanels[index].hidden = !selected
+  })
+}
+
+menuTabs.forEach(tab => tab.addEventListener('click', () => selectMenuTab(tab)))
+landscapeQuery.addEventListener('change', updateOrientation)
+window.addEventListener('orientationchange', updateOrientation)
+window.addEventListener('resize', updateOrientation)
+window.visualViewport?.addEventListener('resize', updateOrientation)
+window.screen.orientation?.addEventListener('change', updateOrientation)
+document.addEventListener('click', event => {
+  if ((event.target as Element).closest('button, a')) requestLandscapeLock()
+}, { capture: true })
+for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
+  document.addEventListener(type, event => event.preventDefault(), { passive: false })
+}
+document.querySelector('#orientation-lock')?.addEventListener('click', requestLandscapeLock)
+updateOrientation()
 
 function updateGraphicsReport() {
   if (!diagnosticsEngine) return
@@ -106,6 +143,8 @@ async function showRama() {
   status.textContent = 'Loading character assets…'
   let pixelRatio = window.devicePixelRatio || 1
   let renderCallback: (() => void) | undefined
+  let fitFullBody: (() => void) | undefined
+  let selectedView = 'front'
   function resizeCanvas() {
     const rect = canvas.getBoundingClientRect()
     if (document.hidden || !hasCanvasDimensions({ width: rect.width, height: rect.height })) return
@@ -116,6 +155,7 @@ async function showRama() {
     } else {
       engine.resize()
     }
+    if (['front', 'side', 'rear'].includes(selectedView)) fitFullBody?.()
   }
   function scheduleResize() {
     cancelAnimationFrame(resizeFrame)
@@ -171,7 +211,7 @@ async function showRama() {
   camera.minZ = .035
   camera.maxZ = 52
   camera.lowerRadiusLimit = .26
-  camera.upperRadiusLimit = 7
+  camera.upperRadiusLimit = 10
   camera.lowerBetaLimit = .46
   camera.upperBetaLimit = 2.05
   camera.wheelDeltaPercentage = .024
@@ -227,6 +267,33 @@ async function showRama() {
         ['Kodanda_Bow_Socket', 'Kodanda_Arrow_Pose', 'Kodanda_String_Upper', 'Kodanda_String_Lower'].includes(node.name))
       : asset.meshes.filter(mesh => mesh.name.startsWith('Kodanda'))
   const sceneMeshes = candidate ? [...asset.meshes, ...weapon.filter(node => node instanceof AbstractMesh)] : asset.meshes
+  fitFullBody = () => {
+    const visible = asset.meshes.filter(mesh => mesh.isVisible && mesh.getTotalVertices() > 0)
+    if (!visible.length) return
+    let minX = Infinity, minY = Infinity, minZ = Infinity
+    let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity
+    for (const mesh of visible) {
+      mesh.computeWorldMatrix(true)
+      const bounds = mesh.getBoundingInfo().boundingBox
+      minX = Math.min(minX, bounds.minimumWorld.x)
+      minY = Math.min(minY, bounds.minimumWorld.y)
+      minZ = Math.min(minZ, bounds.minimumWorld.z)
+      maxX = Math.max(maxX, bounds.maximumWorld.x)
+      maxY = Math.max(maxY, bounds.maximumWorld.y)
+      maxZ = Math.max(maxZ, bounds.maximumWorld.z)
+    }
+    const aspect = Math.max(engine.getRenderWidth() / Math.max(1, engine.getRenderHeight()), .1)
+    const halfFov = camera.fov / 2
+    const halfHeight = (maxY - minY) / 2
+    const halfWidth = (maxX - minX) / 2
+    const halfDepth = (maxZ - minZ) / 2
+    const projectedWidth = Math.hypot(halfWidth * Math.sin(camera.alpha), halfDepth * Math.cos(camera.alpha))
+    const verticalFit = halfHeight / Math.tan(halfFov)
+    const horizontalFit = projectedWidth / (Math.tan(halfFov) * aspect)
+    const depthFit = halfDepth
+    camera.setTarget(new Vector3((minX + maxX) / 2, (minY + maxY) / 2, (minZ + maxZ) / 2))
+    camera.radius = Math.max(verticalFit, horizontalFit, depthFit) * 1.16
+  }
   for (const mesh of asset.meshes) mesh.isPickable = false
   const animations = new Map(asset.animationGroups.map(clip => [clip.name, clip]))
   if (supplied) {
@@ -302,6 +369,7 @@ async function showRama() {
   }
   let currentClip = 'Neutral'
   for (const button of views) button.addEventListener('click', () => {
+    selectedView = button.dataset.view!
     const [theta, beta, radius, x, y, z] = locations[button.dataset.view as keyof typeof locations]
     camera.inertialAlphaOffset = 0
     camera.inertialBetaOffset = 0
@@ -310,6 +378,7 @@ async function showRama() {
     camera.alpha = theta
     camera.beta = beta
     camera.radius = radius
+    if (['front', 'side', 'rear'].includes(selectedView)) fitFullBody?.()
     floor.setEnabled(button.dataset.view !== 'face')
     if (button.dataset.view === 'weapon' && supplied) {
       play('Draw')
@@ -353,7 +422,11 @@ async function showRama() {
     }
     select(clips, button)
   })
-  play('Neutral')
+  const idleName = animations.has('Idle') ? 'Idle' : [...animations.keys()].find(name => /idle|stance/i.test(name)) ?? 'Neutral'
+  play(idleName)
+  const idleButton = clips.find(clip => clip.dataset.animation === idleName) ?? clips.find(clip => clip.dataset.animation === 'Neutral')
+  if (idleButton) select(clips, idleButton)
+  fitFullBody()
 
   let sampleAt = performance.now() + 3000
   const render = () => {

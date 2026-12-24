@@ -15,6 +15,7 @@ export class Controls {
   private x = 0
   private y = 0
   private active = false
+  private rollChord = false
 
   constructor(private readonly stick: HTMLElement, actionArea: HTMLElement, private readonly rules: CombatRules = 'prototype') {
     this.thumb = stick.querySelector('.stick-thumb')
@@ -83,11 +84,17 @@ export class Controls {
   read(): Input {
     const pressed = this.pending
     this.pending = []
+    const move = this.horizontal()
+    const vertical = this.vertical()
+    const rolling = this.rules === 'lanka' && vertical < 0 && Math.abs(move) > .35
+    const roll = rolling && !this.rollChord ? Math.sign(move) as -1 | 1 : undefined
+    this.rollChord = rolling
     return {
-      move: this.horizontal(),
-      jump: this.vertical() > 0,
-      crouch: this.vertical() < 0,
+      move,
+      jump: vertical > 0,
+      crouch: vertical < 0,
       block: this.rules === 'prototype' && (this.has('KeyU', 'ShiftLeft', 'ShiftRight') || [...this.pointers.values()].includes('block')),
+      roll,
       presses: pressed,
     }
   }
@@ -114,6 +121,7 @@ export class Controls {
     this.pointers.clear()
     this.steering = null
     this.bounds = null
+    this.rollChord = false
     this.drawStick(0, 0)
     document.querySelectorAll('.pressed').forEach(element => element.classList.remove('pressed'))
   }

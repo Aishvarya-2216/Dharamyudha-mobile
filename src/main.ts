@@ -40,7 +40,7 @@ if (lankaRules) {
   element('enemy-energy').setAttribute('aria-label', 'Opponent ultimate meter')
   element('quality-detail').hidden = false
   element('guide-attacks').textContent = 'Punch and kick'
-  element('guide-attacks-detail').textContent = 'Tap Punch or Kick for a jab or front kick. Hold toward for a cross or roundhouse, away for a hook or retreating kick, or up for an uppercut or high kick. Down plus Kick sweeps low. Keyboard J or K.'
+  element('guide-attacks-detail').textContent = 'Tap Punch or Kick for a jab or front kick. Hold toward for a cross or roundhouse, away for a hook or retreating kick, or up for an uppercut or high kick. Diagonal up jumps across; diagonal down rolls forward or back without extra buttons. Down plus Kick sweeps low. Keyboard J or K.'
   element('guide-guard').textContent = 'Block'
   element('guide-guard-detail').textContent = 'Move away from your opponent to block.'
   element('guide-combos').textContent = 'Ultimate and combos'
@@ -54,6 +54,7 @@ const start = element<HTMLButtonElement>('enter-arena')
 const resumeButton = element<HTMLButtonElement>('resume')
 const reloadArena = element<HTMLButtonElement>('reload-arena')
 const graphicsStatus = element('graphics-status')
+const rotateScreen = element('rotate-device')
 const views = { home: element('home'), select: element('select'), story: element('story'), battle }
 const dialogs = {
   loading: element('loading-view'), pause: element('pause-view'), results: element('results-view'),
@@ -341,7 +342,7 @@ async function enter(recovering = false) {
     loading = null
     resetFight()
     element('pause-button').hidden = false
-    if (interruptedWhileLoading || document.hidden || graphicsLost) {
+    if (interruptedWhileLoading || document.hidden || graphicsLost || !isLandscape()) {
       if (!graphicsLost) renderer.draw(match!, 0)
       showDialog('pause')
     } else {
@@ -402,13 +403,43 @@ function pause() {
 }
 
 function resume() {
-  if (dialog === 'pause' && !graphicsLost && !document.hidden) {
+  if (dialog === 'pause' && !graphicsLost && !document.hidden && isLandscape()) {
     audio.unlock(settings.sound)
     showDialog(null)
     graphicsStatus.hidden = true
     element('pause-button').focus()
   }
 }
+
+const landscapeQuery = window.matchMedia('(orientation: landscape)')
+function isLandscape() {
+  return landscapeQuery.matches
+}
+
+function requestLandscapeLock() {
+  const orientation = window.screen.orientation as ScreenOrientation & { lock?: (value: 'landscape') => Promise<void> }
+  if (orientation?.lock) void orientation.lock('landscape').catch(() => {})
+}
+
+function updateOrientation() {
+  const landscape = isLandscape()
+  rotateScreen.hidden = landscape
+  resumeButton.disabled = !landscape || graphicsLost
+  if (!landscape && screen === 'battle' && match && !dialog) pause()
+}
+
+landscapeQuery.addEventListener('change', updateOrientation)
+window.addEventListener('orientationchange', updateOrientation)
+window.addEventListener('resize', updateOrientation)
+window.visualViewport?.addEventListener('resize', updateOrientation)
+window.screen.orientation?.addEventListener('change', updateOrientation)
+document.addEventListener('click', event => {
+  if ((event.target as Element).closest('button, a')) requestLandscapeLock()
+}, { capture: true })
+for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
+  document.addEventListener(type, event => event.preventDefault(), { passive: false })
+}
+updateOrientation()
 
 function closeSecondary() {
   if (dialog === 'settings' || dialog === 'guide') showDialog(dialogReturn)

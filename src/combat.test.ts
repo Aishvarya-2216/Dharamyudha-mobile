@@ -23,6 +23,78 @@ function close(match: Combat) {
 }
 
 describe('Lanka battle rules', () => {
+  it('allows directional rolls to cross sides and blocks roll spam for both fighters', () => {
+    for (const id of ['rama', 'ravana'] as const) for (const side of [0, 1] as const) for (const direction of [-1, 1] as const) {
+      const match = new Combat(id, 'fight', 'lanka')
+      run(match, 108)
+      const fighter = match.fighters[side]
+      const opponent = match.fighters[side === 0 ? 1 : 0]
+      fighter.x = direction === 1 ? -.48 : .48
+      opponent.x = fighter.x + direction * .96
+      fighter.dir = direction
+      const roll = { roll: direction as -1 | 1 }
+      match.step(side === 0 ? roll : {}, side === 1 ? roll : {})
+      expect(fighter.roll?.direction).toBe(direction)
+      run(match, 80, side === 0 ? roll : {}, side === 1 ? roll : {})
+      expect(fighter.roll).toBeNull()
+      expect((fighter.x - opponent.x) * direction).toBeGreaterThan(.82)
+      expect(fighter.dir).toBe(-direction)
+      expect(fighter.rollCooldown).toBeGreaterThan(0)
+      match.step()
+      match.step(side === 0 ? roll : {}, side === 1 ? roll : {})
+      expect(fighter.roll).toBeNull()
+    }
+  })
+
+  it('keeps roll startup vulnerable but avoids attacks during the evasion window', () => {
+    const startup = new Combat('rama', 'fight', 'lanka')
+    run(startup, 108)
+    close(startup)
+    const startupTarget = startup.fighters[1]
+    expect(run(startup, 7, { presses: ['punch'] }, { roll: 1 })).toMatchObject([{ type: 'hit', damage: 6 }])
+    expect(startupTarget.roll).toBeNull()
+
+    const evading = new Combat('rama', 'fight', 'lanka')
+    run(evading, 108)
+    close(evading)
+    const evadingTarget = evading.fighters[1]
+    evading.step({}, { roll: 1 })
+    run(evading, 4)
+    expect(run(evading, 10, { presses: ['punch'] })).toEqual([])
+    expect(evadingTarget.hp).toBe(100)
+    expect(evadingTarget.roll?.frame).toBeGreaterThanOrEqual(8)
+  })
+
+  it('jumps directionally over either opponent and updates facing after landing', () => {
+    for (const id of ['rama', 'ravana'] as const) for (const side of [0, 1] as const) for (const direction of [-1, 1] as const) {
+      const match = new Combat(id, 'fight', 'lanka')
+      run(match, 108)
+      const fighter = match.fighters[side]
+      const opponent = match.fighters[side === 0 ? 1 : 0]
+      fighter.x = direction === 1 ? -.48 : .48
+      opponent.x = fighter.x + direction * .96
+      fighter.dir = direction
+      const jump = { move: direction, jump: true }
+      run(match, 80, side === 0 ? jump : {}, side === 1 ? jump : {})
+      expect(fighter.y).toBe(0)
+      expect((fighter.x - opponent.x) * direction).toBeGreaterThan(0)
+      expect(fighter.dir).toBe(-direction)
+    }
+  })
+
+  it('keeps a stationary practice target from undoing a valid roll or jump crossing', () => {
+    for (const movement of ['roll', 'jump'] as const) {
+      const match = new Combat('rama', 'practice', 'lanka')
+      const [fighter, target] = match.fighters
+      fighter.x = -.48
+      target.x = .48
+      const input = movement === 'roll' ? { roll: 1 as const } : { move: 1, jump: true }
+      run(match, 80, input)
+      expect(target.x).toBe(.48)
+      expect(fighter.x - target.x).toBeGreaterThan(.82)
+    }
+  })
+
   it('uses ninety-second rounds by default and accepts longer match timers', () => {
     const normal = new Combat('rama', 'fight', 'lanka')
     run(normal, 108)
@@ -200,6 +272,27 @@ describe('Lanka battle rules', () => {
 })
 
 describe('combat', () => {
+  it('completes three full rounds for either selected fighter', () => {
+    for (const id of ['rama', 'ravana'] as const) {
+      const match = new Combat(id, 'fight', 'lanka', 1)
+      const roundWinners = [0, 1, 0] as const
+      for (let round = 0; round < roundWinners.length; round++) {
+        while (match.phase !== 'active') match.step()
+        expect(match.round).toBe(round + 1)
+        const winner = roundWinners[round]
+        match.fighters[0].hp = winner === 0 ? 100 : 1
+        match.fighters[1].hp = winner === 1 ? 100 : 1
+        match.clock = 1
+        match.step()
+        expect(match.phase).toBe('round-over')
+        if (round < roundWinners.length - 1) run(match, 330)
+      }
+      run(match, 330)
+      expect(match.phase).toBe('finished')
+      expect(match.wins).toEqual([2, 1])
+    }
+  })
+
   it('applies damage once, during the active frames', () => {
     const match = fight()
     close(match)

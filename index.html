@@ -11,13 +11,12 @@
   <title>Rama Character Review · Dharmayudha</title>
 </head>
 <body>
+  <section id="rotate-device" class="rotate-screen" role="status" aria-live="polite" hidden>
+    <div class="rotate-card"><span aria-hidden="true">↻</span><h1>Rotate your device</h1><p>Dharmayudha plays in landscape.</p><button id="orientation-lock" class="secondary">Use landscape</button></div>
+  </section>
   <main class="review">
     <header class="studio-header">
       <a href="./" class="brand"><img src="./icons/icon-192.png" alt="" width="38" height="38">DHARMAYUDHA</a>
-      <label class="quality">Graphics <select id="quality">
-        <option value="low">Low</option><option value="medium" selected>Medium</option>
-        <option value="high">High</option><option value="ultra">Ultra</option>
-      </select></label>
       <a class="review-battle-link" href="./prototype.html?rules=lanka">Play Lanka</a>
     </header>
     <section class="stage" aria-label="Interactive 3D Rama viewer">
@@ -31,8 +30,13 @@
         <h1>Rama</h1>
         <p class="subtitle">Prince of Ayodhya · Kodanda bow</p>
       </div>
-      <fieldset>
-        <legend>Camera</legend>
+      <div class="menu-tabs" role="tablist" aria-label="Character menu">
+        <button id="tab-camera" role="tab" aria-selected="true" aria-controls="panel-camera">Camera</button>
+        <button id="tab-animation" role="tab" aria-selected="false" aria-controls="panel-animation">Animation</button>
+        <button id="tab-developer" role="tab" aria-selected="false" aria-controls="panel-developer">Developer</button>
+      </div>
+      <section id="panel-camera" class="menu-panel" role="tabpanel" aria-labelledby="tab-camera">
+        <p class="panel-label">CAMERA</p>
         <div class="group" id="views">
           <button data-view="front" aria-pressed="true">Front</button>
           <button data-view="side" aria-pressed="false">Side</button>
@@ -40,12 +44,12 @@
           <button data-view="face" aria-pressed="false">Face</button>
           <button data-view="weapon" aria-pressed="false">Bow</button>
         </div>
-      </fieldset>
-      <fieldset>
-        <legend>Animation</legend>
+      </section>
+      <section id="panel-animation" class="menu-panel" role="tabpanel" aria-labelledby="tab-animation" hidden>
+        <p class="panel-label">ANIMATION</p>
         <div class="group" id="poses">
-          <button data-animation="Neutral" aria-pressed="true">Neutral</button>
-          <button data-animation="Idle" aria-pressed="false">Stance</button>
+          <button data-animation="Neutral" aria-pressed="false">Neutral</button>
+          <button data-animation="Idle" aria-pressed="true">Stance</button>
           <button data-animation="Walk" aria-pressed="false">Walk</button>
           <button data-animation="Attack" aria-pressed="false">Punch</button>
           <button data-animation="Draw" aria-pressed="false">Draw bow</button>
@@ -55,13 +59,21 @@
           <button data-animation="Victory Salute" aria-pressed="false">Victory</button>
           <button data-animation="Recovery" aria-pressed="false">Get up</button>
         </div>
-      </fieldset>
-      <p class="review-note">Supplied Rama · approval pending</p>
-      <details id="graphics-diagnostics" class="graphics-diagnostics">
-        <summary>Graphics diagnostics</summary>
-        <pre id="graphics-report" aria-live="polite">Waiting for WebGL initialization.</pre>
-      </details>
-      <a class="review-previous" href="./?rama=baseline">Previous Rama study</a>
+      </section>
+      <section id="panel-developer" class="menu-panel developer-panel" role="tabpanel" aria-labelledby="tab-developer" hidden>
+        <label class="quality">Graphics
+          <select id="quality">
+            <option value="low">Low</option><option value="medium" selected>Medium</option>
+            <option value="high">High</option><option value="ultra">Ultra</option>
+          </select>
+        </label>
+        <p class="review-note">Supplied Rama · approval pending</p>
+        <details id="graphics-diagnostics" class="graphics-diagnostics">
+          <summary>Graphics diagnostics</summary>
+          <pre id="graphics-report" aria-live="polite">Waiting for WebGL initialization.</pre>
+        </details>
+        <a class="review-previous" href="./?rama=baseline">Previous Rama study</a>
+      </section>
     </aside>
   </main>
   <script type="module" src="/src/viewer.ts"></script>

@@ -8,7 +8,7 @@ import { VertexBuffer } from '@babylonjs/core/Buffers/buffer'
 import type { Scene } from '@babylonjs/core/scene'
 import { GLTFLoaderAnimationStartMode } from '@babylonjs/loaders/glTF/glTFFileLoader'
 import '@babylonjs/loaders/glTF/2.0/Extensions/KHR_materials_specular'
-import { attackData, type Arrow, type Fighter } from './combat'
+import { attackData, ROLL_DURATION_FRAMES, type Arrow, type Fighter } from './combat'
 import { lankaRoot } from './lanka-arena'
 import type { FighterId } from './roster'
 import { loadCombatClips } from './combat-clips'
@@ -101,7 +101,8 @@ export class LankaFighter {
     for (const group of clips) actor.groups.set(group.name, group)
     const required = ['Fighting Idle', 'Lead Jab', 'Cross Punch', 'Mma Kick', 'Leg Sweep', 'Standing Walk Forward',
       'Standing Walk Back', 'Standing Run Forward', 'Standing Block Start', 'Livershot Knockdown',
-      id === 'rama' ? 'Standing Draw Arrow' : 'Great Sword Casting', 'Jab Cross Combination', 'Hook', 'Surprise Uppercut', 'Roundhouse Kick', 'Martelo 2']
+      'Jumping', 'Sprinting Forward Roll', id === 'rama' ? 'Standing Draw Arrow' : 'Great Sword Casting',
+      'Jab Cross Combination', 'Hook', 'Surprise Uppercut', 'Roundhouse Kick', 'Martelo 2']
     for (const name of required) if (!actor.groups.has(name)) throw new Error(`Missing supplied ${id} clip: ${name}`)
     return actor
   }
@@ -131,7 +132,7 @@ export class LankaFighter {
     this.lastFighter = fighter
     this.lastX = fighter.x
     this.root.position.set(fighter.x, fighter.y, 0)
-    const targetYaw = fighter.dir * (this.id === 'rama' ? 1.16 : 1.04)
+    const targetYaw = (fighter.roll?.direction ?? fighter.dir) * (this.id === 'rama' ? 1.16 : 1.04)
     if (delta === 0 || Math.abs(targetYaw - this.facing) > 2) this.facing = targetYaw
     else this.facing += (targetYaw - this.facing) * Math.min(1, delta * 15)
     this.root.rotation.y = this.facing
@@ -159,6 +160,7 @@ export class LankaFighter {
     const name = fighter.hp <= 0 ? 'Defeat' : lost ? 'Defeated Kneel' : won ? (victory ? 'Victory Hold' : 'Victory Salute') :
       fighter.knockdown > 30 ? 'Livershot Knockdown' : fighter.knockdown ? 'Recovery' :
       fighter.stagger ? (fighter.reaction === 'block' ? 'Block Impact' : fighter.reaction === 'head' ? 'Head Hit' : 'Body Hit') :
+      fighter.roll ? 'Sprinting Forward Roll' :
       move?.style ? authored!.clip :
       move?.kind === 'special' ? (this.id === 'ravana' ? 'Great Sword Casting' : releasing ? 'Fighting Idle' : 'Standing Draw Arrow') :
       move?.kind === 'heavy' ? 'Leg Sweep' : move?.kind === 'kick' ? 'Mma Kick' :
@@ -187,6 +189,8 @@ export class LankaFighter {
     let progress: number
     if (move && attack && !releasing && name === group.name && !fighter.stagger && !fighter.knockdown) {
       progress = authored!.progress
+    } else if (fighter.roll && name === 'Sprinting Forward Roll') {
+      progress = Math.min(.999, fighter.roll.frame / (ROLL_DURATION_FRAMES - 1))
     } else if (name.startsWith('Standing Walk') || name === 'Standing Run Forward') {
       const stride = name === 'Standing Run Forward' ? 1.697 : name === 'Standing Walk Back' ? .857 : 1.115
       this.gait = (this.gait + Math.min(.40, travel) / stride) % 1
@@ -246,13 +250,14 @@ export class LankaFighter {
 
 export function keepRamaAnimationsInPlace(groups: AnimationGroup[]) {
   for (const group of groups) {
+    const fullBodyMotion = group.name === 'Jumping' || group.name === 'Sprinting Forward Roll'
     for (const track of group.targetedAnimations) {
       if (track.target.name !== 'mixamorig:Hips' || track.animation.targetProperty !== 'position') continue
       const keys = track.animation.getKeys()
       const origin = keys[0]?.value as Vector3 | undefined
       if (!origin) continue
       track.animation.setKeys(keys.map(key => ({
-        ...key, value: new Vector3(origin.x, origin.y, (key.value as Vector3).z),
+        ...key, value: fullBodyMotion ? origin.clone() : new Vector3(origin.x, origin.y, (key.value as Vector3).z),
       })))
     }
   }
