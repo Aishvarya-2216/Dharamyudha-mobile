@@ -11,6 +11,8 @@ public struct CapacitorView: UIViewControllerRepresentable {
 }
 
 final class GameViewController: CAPBridgeViewController {
+    override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .landscape }
+    override var preferredInterfaceOrientationForPresentation: UIInterfaceOrientation { .landscapeRight }
     override var prefersStatusBarHidden: Bool { true }
 
     override func viewDidLoad() {

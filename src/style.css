@@ -1,9 +1,10 @@
 @font-face{font-family:Cinzel;src:url('./assets/cinzel.woff2') format('woff2');font-weight:400 700;font-display:swap}
-:root{color-scheme:dark;--black:#100f0c;--gold:#e2bc7f;--ivory:#f2e8d6;--muted:#baac96;--line:#a6824a59;--display:Cinzel,Georgia,serif;font-family:system-ui,-apple-system,sans-serif;color:var(--ivory);background:var(--black);font-synthesis:none}
+:root{color-scheme:dark;--black:#100f0c;--gold:#e2bc7f;--ivory:#f2e8d6;--muted:#baac96;--line:#a6824a59;--display:Cinzel,Georgia,serif;font-family:system-ui,-apple-system,sans-serif;color:var(--ivory);background:var(--black);font-synthesis:none;-webkit-text-size-adjust:100%}
+html{touch-action:manipulation}
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;overscroll-behavior:none}
-button,select,input{font:inherit}
+button,select,input{font:inherit;touch-action:manipulation}
 button{cursor:pointer;color:inherit}
 button:disabled{cursor:wait;opacity:.55}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
