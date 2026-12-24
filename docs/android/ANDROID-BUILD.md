@@ -99,10 +99,11 @@ and public repository access are confirmed.
 
 ## Package checks and device testing
 
-`tools/android/verify_apk.py` checks the embedded asset manifest, local
-production-file hashes, both combat character models, the arena, animation
-libraries, audio and decoders. It rejects source-only character masters and
-common signing/configuration files. Unit tests for the verifier run in CI.
+`tools/android/verify_apk.py` checks the embedded asset manifest, web entry
+points, local production-file hashes, both combat character models, the arena,
+animation libraries, audio and decoders. It rejects source-only character
+masters and common signing/configuration files. Unit tests for the verifier
+run in CI.
 
 CI does not emulate a physical Android device. Verify installation, landscape
 left/right, touch input, audio, safe areas, offline startup, three complete

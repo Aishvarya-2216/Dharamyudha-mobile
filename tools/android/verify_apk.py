@@ -9,8 +9,6 @@ import zipfile
 from pathlib import Path
 
 REQUIRED_PUBLIC_ASSETS = {
-    "index.html",
-    "prototype.html",
     "models/rama-review.glb",
     "models/lanka/rama-mobile.glb",
     "models/lanka/ravana-mobile.glb",
@@ -23,6 +21,7 @@ REQUIRED_PUBLIC_ASSETS = {
     "decoders/ktx2/msc_basis_transcoder.wasm",
     "decoders/meshopt_decoder.js",
 }
+REQUIRED_WEB_ENTRYPOINTS = {"index.html", "practice.html", "sw.js"}
 EXPECTED_SCOPE = ["Rama", "Ravana", "Court of Lanka"]
 SOURCE_ONLY_NAMES = {
     "Rama_Kodanda_Arrow_Mobile.glb",
@@ -55,6 +54,13 @@ def verify_apk(apk_path):
             errors.append("Archive contains duplicate entry names.")
         if "AndroidManifest.xml" not in files:
             errors.append("AndroidManifest.xml is missing.")
+
+        missing_entrypoints = sorted(
+            f"assets/public/{path}" for path in REQUIRED_WEB_ENTRYPOINTS
+            if f"assets/public/{path}" not in files
+        )
+        if missing_entrypoints:
+            errors.append(f"Required web entry points are missing from the APK: {missing_entrypoints}.")
 
         manifest_path = "assets/public/asset-manifest.json"
         if manifest_path not in files:
