@@ -5,9 +5,9 @@
 <h1 align="center">DHARMAYUDHA</h1>
 <p align="center">A landscape 2.5D fighter set at the gates of Lanka.</p>
 <p align="center">
-  <a href="https://github.com/Aishvarya-2216/Dharamyudha-mobile/releases">Android installable APK — pending signing and release approval</a>
+  <a href="https://github.com/Aishvarya-2216/Dharamyudha-mobile/actions/runs/51554274269/artifacts/17754739605">Download Android APK artifact — unsigned verification only; not installable</a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/Aishvarya-2216/Dharamyudha-mobile/actions/workflows/ios-build.yml">Latest unsigned iOS IPA — temporary Actions artifact</a>
+  <a href="https://github.com/Aishvarya-2216/Dharamyudha-mobile/actions/runs/51554274194/artifacts/17754996725">Download iOS ZIP — unsigned IPA; Sideloadly signing required</a>
 </p>
 <p align="center">
   <img src="https://img.shields.io/badge/version-0.2.0--beta-c9a15f?style=flat-square" alt="Version 0.2.0 beta">
@@ -26,10 +26,11 @@
 </p>
 
 > **Private beta candidate.** No permanent release packages are published.
-> Android has only an unsigned verification APK, not installable distribution.
-> The latest iOS build is an unsigned, seven-day Actions artifact that needs
-> personal signing. Redistribution rights for supplied combat assets remain
-> unresolved; public release also requires explicit owner approval.
+> The Android link downloads an unsigned verification artifact, not an
+> installable APK. The iOS ZIP contains an unsigned IPA and needs personal
+> signing. These Actions artifacts expire after seven days. Redistribution
+> rights for supplied combat assets remain unresolved; public release also
+> requires explicit owner approval.
 
 ## Gameplay
 
@@ -87,7 +88,8 @@ No installable Android APK is available. The latest CI run produced an
 unsigned verification APK, which is not an installable release and is retained
 for only seven days. A signed package requires an owner-controlled signing
 key, confirmed asset redistribution rights and release approval. Do not
-install the unsigned verification artifact.
+install the unsigned verification artifact. [Download the APK artifact ZIP](https://github.com/Aishvarya-2216/Dharamyudha-mobile/actions/runs/51554274269/artifacts/17754739605)
+while it is available.
 
 See [Android build and signing](docs/android/ANDROID-BUILD.md) for prerequisites
 and the protected signing workflow. Android installation screenshots have not
@@ -95,10 +97,10 @@ been captured; no mock device screenshots are presented as evidence.
 
 ### iPhone and iPad — unsigned IPA available temporarily
 
-The latest successful [iOS Actions run](https://github.com/Aishvarya-2216/Dharamyudha-mobile/actions/workflows/ios-build.yml)
-has an unsigned IPA artifact retained for seven days. Download the artifact ZIP
-and extract `Dharmayudha.ipa`. It must be personally signed before
-installation; it is not an App Store package.
+The [latest iOS ZIP artifact](https://github.com/Aishvarya-2216/Dharamyudha-mobile/actions/runs/51554274194/artifacts/17754996725)
+contains `Dharmayudha.ipa` and its checksum. It is retained for seven days.
+Extract the IPA and personally sign it before installation; it is not an App
+Store package.
 
 Windows installation uses Apple device support and Sideloadly:
 
