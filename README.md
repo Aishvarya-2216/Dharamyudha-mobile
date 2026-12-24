@@ -5,9 +5,9 @@
 <h1 align="center">DHARMAYUDHA</h1>
 <p align="center">A landscape 2.5D fighter set at the gates of Lanka.</p>
 <p align="center">
-  <a href="https://github.com/Aishvarya-2216/Dharamyudha-mobile/releases">Android APK — pending</a>
+  <a href="https://github.com/Aishvarya-2216/Dharamyudha-mobile/releases">Android installable APK — pending signing and release approval</a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/Aishvarya-2216/Dharamyudha-mobile/actions/workflows/ios-build.yml">iOS IPA artifact — pending</a>
+  <a href="https://github.com/Aishvarya-2216/Dharamyudha-mobile/actions/workflows/ios-build.yml">Latest unsigned iOS IPA — temporary Actions artifact</a>
 </p>
 <p align="center">
   <img src="https://img.shields.io/badge/version-0.2.0--beta-c9a15f?style=flat-square" alt="Version 0.2.0 beta">
@@ -25,10 +25,11 @@
   <a href="#development">Development</a>
 </p>
 
-> **Private beta candidate.** No release packages are currently published.
-> Redistribution rights for the supplied combat models, weapons and imported
-> animation clips remain unresolved. A public release requires verified rights
-> and explicit owner approval.
+> **Private beta candidate.** No permanent release packages are published.
+> Android has only an unsigned verification APK, not installable distribution.
+> The latest iOS build is an unsigned, seven-day Actions artifact that needs
+> personal signing. Redistribution rights for supplied combat assets remain
+> unresolved; public release also requires explicit owner approval.
 
 ## Gameplay
 
@@ -80,24 +81,24 @@ art or isolated model renders.
 
 ## Installation
 
-### Android — package pending
+### Android — signed release pending
 
-There is no downloadable Android APK yet. The release build requires an
-owner-controlled signing key, a successful Android workflow run and confirmed
-asset redistribution rights. Do not install an unsigned verification APK.
-When distribution is approved, installation is: download the signed APK,
-allow installs for the chosen source in Android settings, install, then launch
-in landscape.
+No installable Android APK is available. The latest CI run produced an
+unsigned verification APK, which is not an installable release and is retained
+for only seven days. A signed package requires an owner-controlled signing
+key, confirmed asset redistribution rights and release approval. Do not
+install the unsigned verification artifact.
 
 See [Android build and signing](docs/android/ANDROID-BUILD.md) for prerequisites
 and the protected signing workflow. Android installation screenshots have not
 been captured; no mock device screenshots are presented as evidence.
 
-### iPhone and iPad — unsigned package pending
+### iPhone and iPad — unsigned IPA available temporarily
 
-No current IPA artifact is linked yet. The iOS workflow produces an **unsigned
-IPA**, which must be personally signed before installation; it is not an
-App Store package.
+The latest successful [iOS Actions run](https://github.com/Aishvarya-2216/Dharamyudha-mobile/actions/workflows/ios-build.yml)
+has an unsigned IPA artifact retained for seven days. Download the artifact ZIP
+and extract `Dharmayudha.ipa`. It must be personally signed before
+installation; it is not an App Store package.
 
 Windows installation uses Apple device support and Sideloadly:
 
@@ -160,7 +161,7 @@ and asset-loading details.
 | CPU simulation | 1,008 seeded matches; Easy/Normal/Hard CPU win rates were 19.9% / 51.5% / 78.6%. Corner-pressure frames measured 0.35% / 0.91% / 1.51%. These are simulation results, not human balance tests. |
 | iPhone 17, iOS 27.0.1 | The owner reports 60 FPS on Ultra on a prior build. This has not been independently measured on the current candidate. |
 | Android hardware | No physical Android installation or gameplay test is recorded. |
-| Current native artifacts | Android signed APK and refreshed iOS IPA are pending; no public release exists. |
+| Current native artifacts | Android signed APK pending; latest unsigned iOS IPA artifact available for seven days; no public release exists. |
 
 The shared browser capture environment has produced a zero-layout WebGL canvas
 when the tab is hidden. It is not used as mobile-device performance evidence.
