@@ -1,6 +1,7 @@
 import { configureTextureDecoder } from './texture-decoder'
 import './viewer.css'
 import { Engine } from '@babylonjs/core/Engines/engine'
+import { SceneInstrumentation } from '@babylonjs/core/Instrumentation/sceneInstrumentation'
 import { Scene } from '@babylonjs/core/scene'
 import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera'
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight'
@@ -23,12 +24,34 @@ import '@babylonjs/loaders/glTF/2.0/glTFLoader'
 import '@babylonjs/loaders/glTF/2.0/Extensions/EXT_texture_webp'
 import { onNativePause } from './platform'
 import { startOfflineSupport } from './offline'
+import { formatGraphicsSnapshot, graphicsSnapshot, hasCanvasDimensions, waitForCanvasLayout } from './graphics-diagnostics'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#rama-view')!
 const status = document.querySelector<HTMLElement>('#viewer-status')!
 const quality = document.querySelector<HTMLSelectElement>('#quality')!
 const views = [...document.querySelectorAll<HTMLButtonElement>('[data-view]')]
 const clips = [...document.querySelectorAll<HTMLButtonElement>('[data-animation]')]
+const graphicsDetails = document.querySelector<HTMLDetailsElement>('#graphics-diagnostics')!
+const graphicsReport = document.querySelector<HTMLElement>('#graphics-report')!
+const contextErrors: string[] = []
+const assetErrors: string[] = []
+let diagnosticsEngine: Engine | undefined
+let renderedFrames = 0
+let drawCalls = 0
+let displayReady = false
+let contextLost = false
+let resizeFrame = 0
+
+function updateGraphicsReport() {
+  if (!diagnosticsEngine) return
+  graphicsReport.textContent = formatGraphicsSnapshot(
+    graphicsSnapshot(diagnosticsEngine, canvas, renderedFrames, drawCalls, contextErrors, assetErrors),
+  )
+}
+
+window.setInterval(() => {
+  if (graphicsDetails.open) updateGraphicsReport()
+}, 500)
 
 function select(buttons: HTMLButtonElement[], active: HTMLButtonElement) {
   for (const button of buttons) button.setAttribute('aria-pressed', String(button === active))
@@ -65,14 +88,76 @@ async function loadCandidateBow(scene: Scene, base: URL, skeletons: Awaited<Retu
 }
 
 async function showRama() {
+  status.hidden = false
+  status.textContent = 'Preparing the graphics canvas…'
+  await waitForCanvasLayout(canvas)
   const engine = new Engine(canvas, true, { stencil: false, preserveDrawingBuffer: false })
   if (engine.webGLVersion < 2) {
     engine.dispose()
     throw new Error('Open this preview in a browser with WebGL 2 enabled.')
   }
+  engine.resize()
+  const gl = canvas.getContext('webgl2')
+  if (!gl || !hasCanvasDimensions({ width: gl.drawingBufferWidth, height: gl.drawingBufferHeight })) {
+    engine.dispose()
+    throw new Error('WebGL could not allocate a nonzero character-viewer drawing buffer.')
+  }
+  diagnosticsEngine = engine
+  status.textContent = 'Loading character assets…'
+  let pixelRatio = window.devicePixelRatio || 1
+  let renderCallback: (() => void) | undefined
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect()
+    if (document.hidden || !hasCanvasDimensions({ width: rect.width, height: rect.height })) return
+    const nextPixelRatio = window.devicePixelRatio || 1
+    if (nextPixelRatio !== pixelRatio) {
+      pixelRatio = nextPixelRatio
+      setQuality()
+    } else {
+      engine.resize()
+    }
+  }
+  function scheduleResize() {
+    cancelAnimationFrame(resizeFrame)
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = requestAnimationFrame(resizeCanvas)
+    })
+  }
   configureTextureDecoder(engine)
   engine.maxFPS = 60
   const scene = new Scene(engine)
+  const instrumentation = new SceneInstrumentation(scene)
+  scene.onAfterRenderObservable.add(() => {
+    renderedFrames++
+    drawCalls = instrumentation.drawCallsCounter.current
+    if (displayReady && !contextLost) status.hidden = true
+  })
+  scene.onNewTextureAddedObservable.add(texture => {
+    texture.getInternalTexture()?.onErrorObservable.add(error => {
+      assetErrors.push(`${texture.name || 'Texture'}: ${error.message ?? 'texture load failed'}`)
+      updateGraphicsReport()
+    })
+  })
+  engine.onContextRestoredObservable.add(() => {
+    contextLost = false
+    contextErrors.push('WebGL context restored')
+    status.hidden = false
+    status.textContent = 'WebGL restored; waiting for the next rendered frame…'
+    scheduleResize()
+    if (renderCallback && !document.hidden) engine.runRenderLoop(renderCallback)
+  })
+  canvas.addEventListener('webglcontextlost', event => {
+    event.preventDefault()
+    contextLost = true
+    const detail = (event as WebGLContextEvent).statusMessage
+    contextErrors.push(`WebGL context lost${detail ? `: ${detail}` : ''}`)
+    status.hidden = false
+    status.textContent = 'Graphics paused while WebGL reconnects.'
+    updateGraphicsReport()
+  })
+  canvas.addEventListener('webglcontextrestored', () => {
+    scheduleResize()
+  })
   scene.useRightHandedSystem = true
   scene.clearColor = new Color4(.085, .092, .125, 1)
   scene.fogMode = Scene.FOGMODE_EXP2
@@ -200,6 +285,13 @@ async function showRama() {
   }
   quality.addEventListener('change', setQuality)
   setQuality()
+  const size = new ResizeObserver(scheduleResize)
+  size.observe(canvas)
+  window.addEventListener('resize', scheduleResize)
+  window.addEventListener('orientationchange', scheduleResize)
+  window.visualViewport?.addEventListener('resize', scheduleResize)
+  window.addEventListener('pageshow', scheduleResize)
+  document.addEventListener('visibilitychange', scheduleResize)
 
   const locations = {
     front: [Math.PI / 2, 1.52, 3.96, 0, .95, 0],
@@ -263,8 +355,6 @@ async function showRama() {
   })
   play('Neutral')
 
-  const size = new ResizeObserver(() => engine.resize())
-  size.observe(canvas)
   let sampleAt = performance.now() + 3000
   const render = () => {
     scene.render()
@@ -277,6 +367,7 @@ async function showRama() {
     if (lowSamples >= 2 && scale > .54) setScale(Math.max(.54, scale - .12))
     if (highSamples >= 4 && scale < maximum) setScale(Math.min(maximum, scale + .08))
   }
+  renderCallback = render
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) engine.stopRenderLoop()
     else engine.runRenderLoop(render)
@@ -284,19 +375,43 @@ async function showRama() {
   // A native interruption stops rendering until the app is visible or the user touches the canvas.
   void onNativePause(() => engine.stopRenderLoop()).catch(console.warn)
   canvas.addEventListener('pointerdown', () => { if (!document.hidden) engine.runRenderLoop(render) })
-  engine.onContextLostObservable.add(() => {
-    status.hidden = false
-    status.textContent = 'Graphics paused while WebGL reconnects.'
-  })
-  engine.onContextRestoredObservable.add(() => { status.hidden = true })
   engine.runRenderLoop(render)
   await scene.whenReadyAsync()
-  await new Promise<void>(resolve => scene.onAfterRenderObservable.addOnce(() => resolve()))
+  await new Promise<void>((resolve, reject) => {
+    const timeout = window.setTimeout(() => {
+      scene.onAfterRenderObservable.remove(observer)
+      reject(new Error('The character viewer did not produce a rendered frame within 10 seconds.'))
+    }, 10000)
+    const observer = scene.onAfterRenderObservable.addOnce(() => {
+      clearTimeout(timeout)
+      resolve()
+    })
+  })
+  const snapshot = graphicsSnapshot(engine, canvas, renderedFrames, drawCalls, contextErrors, assetErrors)
+  const characterVisible = asset.meshes.some(mesh =>
+    mesh.isEnabled() && mesh.isVisible && mesh.visibility > 0 && mesh.getTotalVertices() > 0 &&
+    mesh.isReady(true) && camera.isInFrustum(mesh))
+  if (contextLost || !hasCanvasDimensions(snapshot.canvas.engine) || !hasCanvasDimensions(snapshot.canvas.drawingBuffer) ||
+    !renderedFrames || !drawCalls || !characterVisible) {
+    throw new Error(`The character viewer did not submit a visible frame: ${formatGraphicsSnapshot(snapshot)}`)
+  }
+  displayReady = true
   status.hidden = true
 }
 
 void showRama().catch(error => {
   console.error(error)
+  assetErrors.push(error instanceof Error ? error.message : String(error))
+  updateGraphicsReport()
+  if (!diagnosticsEngine) graphicsReport.textContent = JSON.stringify({
+    canvas: {
+      css: { width: canvas.getBoundingClientRect().width, height: canvas.getBoundingClientRect().height },
+      element: { width: canvas.width, height: canvas.height },
+    },
+    viewport: { width: window.innerWidth, height: window.innerHeight, pixelRatio: window.devicePixelRatio },
+    contextErrors,
+    assetErrors,
+  }, null, 2)
   status.dataset.error = 'true'
   status.textContent = ['candidate', 'lod'].includes(new URLSearchParams(location.search).get('rama') ?? '')
     ? 'This Rama candidate could not be loaded.'

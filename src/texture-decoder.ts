@@ -21,6 +21,9 @@ export function configureTextureDecoder(engine: AbstractEngine) {
   decoder.MSCTranscoder.WasmModuleURL = path('msc_basis_transcoder.wasm')
   decoder.ZSTDDecoder.WasmModuleURL = path('zstddec.wasm')
   KhronosTextureContainer2.DefaultNumWorkers = 0
+  const caps = engine.getCaps()
+  KhronosTextureContainer2.DefaultDecoderOptions.useRGBAIfASTCBC7NotAvailableWhenUASTC =
+    !caps.astc && !caps.bptc
   new KhronosTextureContainer2(engine, { numWorkers: 0, binariesAndModulesContainer: { jsDecoderModule: decoder } })
   MeshoptCompression.Configuration = { decoder: { url: new URL('decoders/meshopt_decoder.js', new URL(import.meta.env.BASE_URL, document.baseURI)).href } }
 }

@@ -30,6 +30,7 @@ import { roster, type FighterId } from './roster'
 import type { Settings } from './settings'
 import { LankaArena, lankaRoot } from './lanka-arena'
 import { LankaFighter } from './lanka-fighter'
+import { formatGraphicsSnapshot, graphicsSnapshot, hasCanvasDimensions, hasRenderedInitialFrame } from './graphics-diagnostics'
 
 const MODEL_ROOT = new URL(import.meta.env.BASE_URL, document.baseURI)
 const joints = ['Hips', 'Torso', 'Head', 'ArmL', 'ArmR', 'ElbowL', 'ElbowR', 'LegL', 'LegR', 'KneeL', 'KneeR'] as const
@@ -78,6 +79,7 @@ function emissive(scene: Scene, name: string, color: Color3) {
 }
 
 export class Renderer {
+  private readonly canvas: HTMLCanvasElement
   private readonly engine: Engine
   private readonly scene: Scene
   private readonly instrumentation: SceneInstrumentation
@@ -121,15 +123,51 @@ export class Renderer {
   private measuredFrames = 0
   private stableSamples = 0
   private slowSamples = 0
+  private renderedFrames = 0
+  private initialFrameReady = false
+  private contextErrors: string[] = []
+  private assetErrors: string[] = []
+  private currentSettings?: Settings
+  private pixelRatio = window.devicePixelRatio || 1
+  private surfaceUnavailable = false
+  private resizeFrame = 0
+  private readonly handleResize = () => this.scheduleResize()
+  private readonly handleContextLost = (event: Event) => {
+    const status = (event as WebGLContextEvent).statusMessage
+    this.contextErrors.push(`WebGL context lost${status ? `: ${status}` : ''}`)
+  }
+  private readonly handleContextRestored = () => {
+    this.contextErrors.push('WebGL context restored')
+    this.scheduleResize()
+  }
 
   constructor(canvas: HTMLCanvasElement, lanka = false) {
+    this.canvas = canvas
+    const layout = canvas.getBoundingClientRect()
+    if (!hasCanvasDimensions({ width: layout.width, height: layout.height })) {
+      throw new Error('The arena canvas has no visible layout size.')
+    }
     this.engine = new Engine(canvas, !lanka, { stencil: false, preserveDrawingBuffer: false, doNotHandleContextLost: false })
     if (this.engine.webGLVersion < 2) {
       this.engine.dispose()
       throw new Error('This build requires WebGL 2.')
     }
+    this.engine.resize()
+    const gl = canvas.getContext('webgl2')
+    if (!gl || !hasCanvasDimensions({ width: gl.drawingBufferWidth, height: gl.drawingBufferHeight })) {
+      this.engine.dispose()
+      throw new Error('WebGL could not allocate a nonzero arena drawing buffer.')
+    }
     this.engine.maxFPS = 60
     this.scene = new Scene(this.engine)
+    this.scene.onAfterRenderObservable.add(() => { this.renderedFrames++ })
+    this.scene.onNewTextureAddedObservable.add(texture => {
+      texture.getInternalTexture()?.onErrorObservable.add(error => {
+        this.assetErrors.push(`${texture.name || 'Texture'}: ${error.message ?? 'texture load failed'}`)
+      })
+    })
+    canvas.addEventListener('webglcontextlost', this.handleContextLost)
+    canvas.addEventListener('webglcontextrestored', this.handleContextRestored)
     this.instrumentation = new SceneInstrumentation(this.scene)
     this.scene.skipPointerMovePicking = true
     this.scene.skipPointerDownPicking = true
@@ -294,11 +332,25 @@ export class Renderer {
         this.braziers.push(light)
       }
     }
-    this.observer = new ResizeObserver(() => this.engine.resize())
+    this.observer = new ResizeObserver(this.handleResize)
     this.observer.observe(canvas)
+    window.addEventListener('resize', this.handleResize)
+    window.addEventListener('orientationchange', this.handleResize)
+    window.visualViewport?.addEventListener('resize', this.handleResize)
+    window.addEventListener('pageshow', this.handleResize)
+    document.addEventListener('visibilitychange', this.handleResize)
   }
 
   async load(match: Combat, settings: Settings) {
+    try {
+      await this.loadAssets(match, settings)
+    } catch (error) {
+      this.assetErrors.push(error instanceof Error ? error.message : String(error))
+      throw error
+    }
+  }
+
+  private async loadAssets(match: Combat, settings: Settings) {
     if (this.lanka) {
       const [first, second] = await Promise.all([
         LankaFighter.load(this.scene, match.fighters[0].id),
@@ -407,6 +459,8 @@ export class Renderer {
   }
 
   configure(settings: Settings) {
+    this.currentSettings = settings
+    this.pixelRatio = window.devicePixelRatio || 1
     const tiers = {
       low: { ratio: .9, lankaRatio: .95, particles: 5, shadow: 0 },
       medium: { ratio: 1.35, lankaRatio: 1.35, particles: 10, shadow: 512 },
@@ -436,10 +490,41 @@ export class Renderer {
   }
 
   get fps() { return this.engine.getFps() }
+  get renderedFrameCount() { return this.renderedFrames }
   get drawCalls() { return this.instrumentation.drawCallsCounter.current }
   get fighterPresentation() { return this.lankaActors?.filter(Boolean).map(actor => actor!.presentation) ?? [] }
   get resolutionScale() { return this.renderScale }
   get renderSize() { return `${this.engine.getRenderWidth()} × ${this.engine.getRenderHeight()}` }
+
+  get diagnostics() {
+    return graphicsSnapshot(this.engine, this.canvas, this.renderedFrames, this.drawCalls, this.contextErrors, this.assetErrors)
+  }
+
+  async presentInitialFrame(match: Combat) {
+    await this.scene.whenReadyAsync()
+    this.resizeCanvas()
+    this.draw(match, 0)
+    const visible = (root: TransformNode | undefined) =>
+      Boolean(root?.getChildMeshes().some(mesh =>
+        mesh.isEnabled() && mesh.isVisible && mesh.visibility > 0 && mesh.getTotalVertices() > 0 &&
+        mesh.isReady(true) && this.camera.isInFrustum(mesh)))
+    const fightersVisible = this.lankaActors
+      ? visible(this.lankaActors[0].root) &&
+        (this.lankaActors[1] ? visible(this.lankaActors[1].root) : visible(this.trainingTarget))
+      : Boolean(this.fighters?.every(fighter => visible(fighter.root)))
+    const snapshot = this.diagnostics
+    if (!hasRenderedInitialFrame({
+      canvas: snapshot.canvas.css,
+      engine: snapshot.canvas.engine,
+      drawingBuffer: snapshot.canvas.drawingBuffer,
+      renderedFrames: this.renderedFrames,
+      drawCalls: this.drawCalls,
+      fightersVisible,
+    })) {
+      throw new Error(`The first arena frame was not drawable: ${formatGraphicsSnapshot(snapshot)}`)
+    }
+    this.initialFrameReady = true
+  }
 
   onGraphicsRestored(callback: () => void) {
     this.engine.onContextRestoredObservable.add(callback)
@@ -469,10 +554,12 @@ export class Renderer {
   }
 
   play(callback: (seconds: number) => void) {
+    if (!this.initialFrameReady) throw new Error('Combat cannot start before both fighters render into the arena.')
     this.stop()
     this.measuredTime = this.measuredFrames = this.stableSamples = this.slowSamples = 0
     let lastFrame: number | undefined
     this.engine.runRenderLoop(() => {
+      if (!this.hasDrawableSurface()) return
       const now = performance.now()
       const elapsed = lastFrame === undefined ? 0 : (now - lastFrame) / 1000
       lastFrame = now
@@ -485,8 +572,46 @@ export class Renderer {
     this.engine.stopRenderLoop()
   }
 
+  private hasDrawableSurface() {
+    const rect = this.canvas.getBoundingClientRect()
+    const gl = this.canvas.getContext('webgl2')
+    const available = !document.hidden &&
+      hasCanvasDimensions({ width: rect.width, height: rect.height }) &&
+      hasCanvasDimensions({ width: this.engine.getRenderWidth(), height: this.engine.getRenderHeight() }) &&
+      Boolean(gl && !gl.isContextLost() && hasCanvasDimensions({
+        width: gl.drawingBufferWidth,
+        height: gl.drawingBufferHeight,
+      }))
+    if (!available && !this.surfaceUnavailable) this.contextErrors.push('Combat render loop paused because the canvas or drawing buffer has no size.')
+    this.surfaceUnavailable = !available
+    return available
+  }
+
+  private scheduleResize() {
+    cancelAnimationFrame(this.resizeFrame)
+    this.resizeFrame = requestAnimationFrame(() => {
+      this.resizeFrame = requestAnimationFrame(() => this.resizeCanvas())
+    })
+  }
+
+  private resizeCanvas() {
+    const rect = this.canvas.getBoundingClientRect()
+    if (document.hidden || !hasCanvasDimensions({ width: rect.width, height: rect.height })) return
+    const pixelRatio = window.devicePixelRatio || 1
+    if (pixelRatio !== this.pixelRatio && this.currentSettings) this.configure(this.currentSettings)
+    else this.engine.resize()
+  }
+
   dispose() {
+    cancelAnimationFrame(this.resizeFrame)
     this.observer.disconnect()
+    window.removeEventListener('resize', this.handleResize)
+    window.removeEventListener('orientationchange', this.handleResize)
+    window.visualViewport?.removeEventListener('resize', this.handleResize)
+    window.removeEventListener('pageshow', this.handleResize)
+    document.removeEventListener('visibilitychange', this.handleResize)
+    this.canvas.removeEventListener('webglcontextlost', this.handleContextLost)
+    this.canvas.removeEventListener('webglcontextrestored', this.handleContextRestored)
     this.stop()
     this.instrumentation.dispose()
     this.engine.dispose()

@@ -11,6 +11,7 @@ import { readSettings, saveSettings, type QualityPreference } from './settings'
 import type { Renderer } from './render'
 import { completeChapter, hasNativeHaptics, native, onNativePause, readChapter, vibrateHit } from './platform'
 import { prepareOffline, startOfflineSupport } from './offline'
+import { formatGraphicsSnapshot, waitForCanvasLayout } from './graphics-diagnostics'
 
 function element<T extends HTMLElement = HTMLElement>(id: string) {
   const result = document.getElementById(id)
@@ -210,6 +211,7 @@ function updateHud(current: Combat) {
   if (settings.fps && renderer) {
     copy(output, `${Math.round(renderer.fps)} FPS · ${renderer.renderSize}`)
     output.dataset.drawCalls = String(renderer.drawCalls)
+    output.dataset.renderedFrames = String(renderer.renderedFrameCount)
     output.dataset.rawFps = renderer.fps.toFixed(2)
     output.dataset.renderScale = renderer.resolutionScale.toFixed(2)
     output.dataset.fighters = JSON.stringify(renderer.fighterPresentation)
@@ -325,11 +327,15 @@ async function enter(recovering = false) {
   try {
     const { Renderer: GameRenderer } = await import('./render')
     if (request !== loadingRequest) return
+    await waitForCanvasLayout(canvas)
+    if (request !== loadingRequest) return
     loading = new GameRenderer(canvas, lankaRules)
     loading.onGraphicsRestored(() => {
       if (request === loadingRequest) updateGraphicsStatus(false)
     })
     await loading.load(next, recovering ? { ...settings, quality: 'auto' } : settings)
+    if (request !== loadingRequest) return
+    await loading.presentInitialFrame(next)
     if (request !== loadingRequest) return
     renderer = loading
     loading = null
@@ -346,13 +352,28 @@ async function enter(recovering = false) {
     if (request !== loadingRequest) return
     console.error('Arena loading failed', error)
     element('loading-title').textContent = 'Could not load the arena'
-    element('loading-detail').textContent = 'Check your connection and WebGL 2 support, then try entering the arena again.'
+    element('loading-detail').textContent = error instanceof Error
+      ? `Graphics initialization failed: ${error.message.slice(0, 180)}`
+      : 'Graphics initialization failed. Check diagnostics and try again.'
+    const report = element('graphics-report')
+    report.textContent = loading ? formatGraphicsSnapshot(loading.diagnostics) : JSON.stringify({
+      canvas: { css: { width: canvas.getBoundingClientRect().width, height: canvas.getBoundingClientRect().height } },
+      viewport: { width: window.innerWidth, height: window.innerHeight, pixelRatio: window.devicePixelRatio },
+      error: error instanceof Error ? error.message : String(error),
+    }, null, 2)
   } finally {
     loading?.dispose()
     comingIn = false
     start.disabled = false
   }
 }
+
+const graphicsDetails = element<HTMLDetailsElement>('graphics-diagnostics')
+const graphicsReport = element('graphics-report')
+window.setInterval(() => {
+  if (!graphicsDetails.open || !renderer) return
+  graphicsReport.textContent = formatGraphicsSnapshot(renderer.diagnostics)
+}, 500)
 
 function updateGraphicsStatus(lost: boolean) {
   const recovered = graphicsLost && !lost
