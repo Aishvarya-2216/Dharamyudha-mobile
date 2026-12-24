@@ -1,23 +1,31 @@
-# Beta sprint checklist
+# Beta release checklist
 
-Release status remains a private beta candidate until all external gates have evidence.
+## Prepared in source
 
-- [x] Audit runtime and development dependency exposure and inspect available CI logs.
-- [x] Tactical CPU with Easy, Normal and Hard modes and repeatable reaction timing.
-- [x] Fix observed simulation, hitstop and context-recovery issues; verify combo invariants in endurance tests.
-- [x] Align collision evaluation with authored skeletal poses.
-- [x] Replace synthesized tones with licensed sampled audio, mixing and lifecycle handling.
-- [x] Optimize runtime assets, texture compression and memory disposal.
-- [x] Produce a machine-readable source, license, size and optimization manifest.
-- [x] Run checks, regression tests and 1,000 completed simulated matches.
-- [x] Run 50 consecutive rendered match lifecycles and memory sampling.
-- [x] Capture screenshots and original-speed motion evidence.
-- [x] Prepare versioned iOS project, privacy declarations and TestFlight instructions.
-- [ ] Confirm public redistribution rights for user-supplied characters, weapons and FBX clips.
-- [ ] Compile and install the iOS build on physical iPhone 17 hardware.
-- [ ] Measure sustained 60 FPS, thermal behavior, input latency and device memory.
+- [x] Keep the game to Rama, Ravana and the Court of Lanka.
+- [x] Preserve the existing iOS native project and unsigned IPA workflow.
+- [x] Add a Capacitor Android project, landscape/fullscreen configuration and
+  reproducible build workflow.
+- [x] Add local asset, APK and Android resource verification.
+- [x] Document Android signing, Windows Sideloadly and current platform limits.
+- [x] Record bundled software/media notices and per-asset provenance.
+- [x] Gate GitHub Pages publication behind an explicit manual input.
+- [x] Keep the repository private.
 
-The last three gates require confirmed licenses, Apple signing and physical hardware. This Linux workspace can prepare the project and run browser checks, but cannot compile Xcode projects.
+## Required before distribution
 
-- [ ] Complete original soundtrack and fuller arena ambience (Sound request rejected before generation).
-- [ ] Obtain player approval of visuals and provisional combat balance.
+- [ ] Obtain written redistribution permission for supplied combat characters,
+  embedded weapons and imported animation clips.
+- [ ] Configure a project-owner-controlled, backed-up Android release key and
+  verify a signed installable APK.
+- [ ] Run the Android CI build and test installation, orientation, controls,
+  assets and three full rounds on physical Android hardware.
+- [ ] Build a new unsigned iOS IPA from the integrated `main` branch and
+  personally retest it on the target iPhone.
+- [ ] Record device measurements for sustained performance, memory and thermal
+  behavior; distinguish user reports from independently measured results.
+- [ ] Obtain explicit owner approval before creating a public GitHub Release,
+  publishing Pages, or inviting external testers.
+
+The current blockers and completed verification are summarized in
+[release-report.md](release-report.md). CI is not physical-device testing.

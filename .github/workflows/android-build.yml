@@ -1,0 +1,150 @@
+name: Build Dharmayudha Android APK
+
+on:
+  pull_request:
+  push:
+    branches: [main, fix/iphone-webgl-rendering]
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: Branch, tag or commit to compile
+        required: true
+        default: main
+        type: string
+      upload_apk:
+        description: Upload the verification APK as a short-lived Actions artifact
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CAP_TELEMETRY_DISABLED: '1'
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref || github.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platforms;android-37" "build-tools;37.0.0" "platform-tools"
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Check, test and audit
+        run: |
+          npm run check
+          npm test
+          npm audit --audit-level=high
+          python3 -m unittest discover -s tools/android -p 'test_*.py'
+      - name: Build local web assets and sync Android
+        run: |
+          npm run build
+          npx cap sync android
+          npm run android:resources
+      - name: Configure protected release signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$ANDROID_KEYSTORE_BASE64" ]]; then
+            if [[ -n "$ANDROID_KEYSTORE_PASSWORD$ANDROID_KEY_ALIAS$ANDROID_KEY_PASSWORD" ]]; then
+              echo "::error::Android signing secrets are incomplete."
+              exit 1
+            fi
+            echo "ANDROID_SIGNING_CONFIGURED=false" >> "$GITHUB_ENV"
+            echo "No signing key is configured; this run will produce an unsigned verification APK."
+            exit 0
+          fi
+          for name in ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::$name is required when ANDROID_KEYSTORE_BASE64 is configured."
+              exit 1
+            fi
+          done
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/dharmayudha-release.jks"
+          chmod 600 "$RUNNER_TEMP/dharmayudha-release.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/dharmayudha-release.jks" >> "$GITHUB_ENV"
+          echo "ANDROID_SIGNING_CONFIGURED=true" >> "$GITHUB_ENV"
+      - name: Build release variant
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleRelease
+      - name: Verify package contents and signing state
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="$(find android/app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -type f -print -quit)"
+          if [[ -z "$apk" ]]; then
+            echo "::error::Gradle produced no release APK."
+            exit 1
+          fi
+          mkdir -p artifacts
+          python3 tools/android/verify_apk.py "$apk" | tee artifacts/android-verification.json
+          if [[ "$ANDROID_SIGNING_CONFIGURED" == "true" ]]; then
+            apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+            "$apksigner" verify --verbose --print-certs "$apk" | tee artifacts/apksigner.txt
+            cp "$apk" artifacts/Dharmayudha-Android.apk
+            echo "Android release APK is signed and verified." >> "$GITHUB_STEP_SUMMARY"
+          else
+            cp "$apk" artifacts/Dharmayudha-Android-unsigned.apk
+            echo "::warning::APK is unsigned because protected Android signing secrets are not configured."
+            echo "This is an unsigned verification build, not installable release distribution." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          sha256sum artifacts/*.apk | tee artifacts/SHA256SUMS.txt
+          printf '\nThe workflow does not create or publish a GitHub Release. Physical Android testing is not performed by CI.\n' >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload signed APK
+        if: ${{ inputs.upload_apk && env.ANDROID_SIGNING_CONFIGURED == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: Dharmayudha-Android
+          path: |
+            artifacts/Dharmayudha-Android.apk
+            artifacts/SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+      - name: Upload unsigned verification APK
+        if: ${{ inputs.upload_apk && env.ANDROID_SIGNING_CONFIGURED != 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: Dharmayudha-Android-unsigned-verification
+          path: |
+            artifacts/Dharmayudha-Android-unsigned.apk
+            artifacts/SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+      - name: Upload build report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Dharmayudha-Android-build-report
+          path: |
+            artifacts/*.json
+            artifacts/*.txt
+          if-no-files-found: warn
+          retention-days: 7

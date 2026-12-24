@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1520 500" role="img" aria-labelledby="title desc">
+  <title id="title">Dharmayudha runtime architecture</title>
+  <desc id="desc">Touch input flows through a fixed-step combat simulation and tactical CPU and collision system to the Babylon.js renderer and Capacitor native application. Local game assets are bundled with the application.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+      <path d="M1 1 11 6 1 11" fill="none" stroke="#d8b56e" stroke-width="1.5"/>
+    </marker>
+  </defs>
+  <rect width="1520" height="500" rx="24" fill="#100e0c"/>
+  <text x="64" y="70" fill="#f1e7d5" font-family="Arial, sans-serif" font-size="28" font-weight="700" letter-spacing="3">RUNTIME ARCHITECTURE</text>
+  <text x="64" y="104" fill="#b9aa93" font-family="Arial, sans-serif" font-size="16">One local web bundle powers browser, iOS and Android builds.</text>
+
+  <g fill="#1b1712" stroke="#9c753c" stroke-width="2">
+    <rect x="54" y="164" width="240" height="184" rx="16"/>
+    <rect x="356" y="164" width="240" height="184" rx="16"/>
+    <rect x="658" y="164" width="240" height="184" rx="16"/>
+    <rect x="960" y="164" width="240" height="184" rx="16"/>
+    <rect x="1262" y="164" width="204" height="184" rx="16"/>
+  </g>
+  <g fill="#f1e7d5" font-family="Arial, sans-serif" text-anchor="middle">
+    <text x="174" y="222" font-size="22" font-weight="700">Touch input</text>
+    <text x="174" y="258" fill="#c9b99e" font-size="15">Joystick and actions</text>
+    <text x="174" y="282" fill="#c9b99e" font-size="15">Keyboard for desktop</text>
+
+    <text x="476" y="222" font-size="22" font-weight="700">Fixed-step</text>
+    <text x="476" y="249" font-size="22" font-weight="700">combat simulation</text>
+    <text x="476" y="287" fill="#c9b99e" font-size="15">Attacks, rounds, damage</text>
+
+    <text x="778" y="222" font-size="22" font-weight="700">Tactical CPU</text>
+    <text x="778" y="249" font-size="22" font-weight="700">and collision</text>
+    <text x="778" y="287" fill="#c9b99e" font-size="15">Spacing and side-switching</text>
+
+    <text x="1080" y="222" font-size="22" font-weight="700">Babylon.js</text>
+    <text x="1080" y="258" fill="#c9b99e" font-size="15">WebGL characters, arena,</text>
+    <text x="1080" y="282" fill="#c9b99e" font-size="15">animation and effects</text>
+
+    <text x="1364" y="222" font-size="22" font-weight="700">Capacitor</text>
+    <text x="1364" y="258" fill="#c9b99e" font-size="15">iOS and Android</text>
+    <text x="1364" y="282" fill="#c9b99e" font-size="15">native shells</text>
+  </g>
+  <g fill="none" stroke="#d8b56e" stroke-width="2.5" marker-end="url(#arrow)">
+    <path d="M304 256h40"/>
+    <path d="M606 256h40"/>
+    <path d="M908 256h40"/>
+    <path d="M1210 256h40"/>
+  </g>
+  <rect x="54" y="390" width="1412" height="58" rx="12" fill="#17130f" stroke="#59472c"/>
+  <text x="760" y="426" fill="#d8c5a1" font-family="Arial, sans-serif" font-size="17" text-anchor="middle">Bundled local models · skeletal animation · textures and KTX2 transcoding · audio · Meshopt decoder</text>
+</svg>

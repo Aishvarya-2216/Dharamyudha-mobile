@@ -1,21 +1,31 @@
-# iOS beta preparation — 0.2.0, build 2
+# iOS beta testing
 
-This project was prepared and Capacitor-synced on Linux. It has not been compiled, signed, installed or profiled on an iPhone in this workspace.
+The Capacitor iOS app uses bundle identifier
+`com.dharmayudha.mobile`, marketing version `0.2.0` and build `3`. The
+GitHub Actions workflow compiles an unsigned ARM64 Release IPA; it does not
+use Apple signing credentials. See [the Windows Sideloadly guide](../ios/SIDELOADLY-WINDOWS.md)
+for private device testing.
 
-## Prepared
+The project owner reports that the previous game build runs on iPhone 17 with
+iOS 27.0.1 at 60 FPS on Ultra. This report is user-provided; CI does not test
+physical hardware and the current beta candidate still needs installation and
+regression testing.
 
-- Capacitor bundle ID `com.dharmayudha.mobile`; version `0.2.0`, build `2`.
-- Landscape phone orientation, safe-area-aware controls, native suspension/haptics/Preferences integration.
-- Local model, texture, audio and WASM decoder resources. No external decoder CDN is needed.
-- Existing app icons and privacy manifest retained. UserDefaults uses declared reason `CA92.1`; no tracking declaration is enabled.
+## TestFlight requirements
 
-## On the signing Mac
+TestFlight is a separate distribution path. It requires an Apple Developer
+Program team, a matching App Store Connect record, a signed archive, and
+completion of Apple's current privacy and export-compliance questions. Before
+external testers are invited:
 
-1. Use Node 24 and Xcode compatible with the target iPhone/iOS version. Run `npm ci`, `npm run check`, `npm test`, `npm run build`, then `npx cap sync ios`.
-2. Open `ios/App/App.xcodeproj`. Choose the App target, your Apple development team and the intended bundle ID. Resolve signing with that team’s certificates and provisioning. Do not commit certificates or signing secrets.
-3. Install a development build on iPhone 17 first. Verify joystick + simultaneous attack input, both ultimates and recovery, audio interruption/resume, lock/unlock, orientation, memory warnings and offline relaunch.
-4. Profile release configuration with Instruments. Measure at least 30 minutes of combat: frame-time percentiles, sustained FPS, memory, temperature and energy at each preset. Record actual device model, iOS version and preset. Target 60 FPS means a 16.67 ms frame budget; the browser software-renderer measurements are not a substitute.
-5. Establish commercial redistribution rights for both supplied models, embedded weapons and uploaded FBX animations before external distribution. Confirm the privacy disclosures match any final SDKs and data collection.
-6. Create the matching App Store Connect app record. Product → Archive → Validate App → Distribute App → App Store Connect. Complete export-compliance/privacy prompts accurately for the final build. Add testers through TestFlight after processing.
+1. Confirm redistribution rights for the supplied Rama/Ravana models,
+   embedded weapons and imported animation clips.
+2. Build and sign the archive with the intended team and bundle identifier.
+3. Test the signed build on physical devices in both landscape directions,
+   including controls, both ultimates, interruptions, offline launch and
+   three complete rounds.
+4. Review performance, thermal behavior, memory and battery on target devices.
+5. Obtain explicit project-owner approval before external distribution.
 
-Apple signing, App Store Connect access and physical hardware are external requirements. No credentials or hardware access are requested merely to finish browser-side work.
+Until those gates are met, no public TestFlight invitation or App Store
+submission is prepared.

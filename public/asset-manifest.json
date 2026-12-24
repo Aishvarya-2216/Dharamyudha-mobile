@@ -1,130 +1,340 @@
 {
-  "version": "0.2.0-beta.1",
+  "version": "0.2.0-beta",
   "scope": [
     "Rama",
     "Ravana",
     "Court of Lanka"
   ],
-  "productionBytes": 44853149,
+  "productionBytes": 44868331,
   "publicReleaseBlockedBy": [
     "User-supplied GLB, weapon and animation redistribution licenses"
   ],
   "assets": [
     {
-      "path": "manifest.webmanifest",
-      "bytes": 617,
-      "sha256": "9b81a6b8eaeaa00690fd1b6de7d06e954037e7b6a4e856d167efba9ce9eb3a2e",
-      "source": "Project-authored asset",
-      "license": "Project art; see ASSET_LICENSES.md",
-      "releaseStatus": "project",
-      "production": true
-    },
-    {
-      "path": "review/01-first-render.png",
-      "bytes": 89377,
-      "sha256": "2698ad3e4a7d6ee215feea98f517f039e2d9708c7441458338acce39e511431d",
-      "source": "Project-authored asset",
-      "license": "Project art; see ASSET_LICENSES.md",
-      "releaseStatus": "project",
-      "production": true
-    },
-    {
-      "path": "review/rama-attack.webp",
-      "bytes": 18468,
-      "sha256": "9992828b292de14467069d0be5b811ff18205a14e67f58a255012955516d1df3",
-      "source": "Project-authored asset",
-      "license": "Project art; see ASSET_LICENSES.md",
-      "releaseStatus": "project",
-      "production": true
-    },
-    {
-      "path": "review/rama-bow.webp",
-      "bytes": 19788,
-      "sha256": "0337a31d134c99f2af8ab1db6769f0a6d7c802d691e78eab277eca417409daaf",
-      "source": "Project-authored asset",
-      "license": "Project art; see ASSET_LICENSES.md",
-      "releaseStatus": "project",
-      "production": true
-    },
-    {
-      "path": "review/rama-face.webp",
-      "bytes": 27622,
-      "sha256": "9fa8ab574bdf6fe35f7f5c38c560599603b0ed8baf83c36da26eb73e4ed36dca",
-      "source": "Project-authored asset",
-      "license": "Project art; see ASSET_LICENSES.md",
-      "releaseStatus": "project",
-      "production": true
-    },
-    {
-      "path": "review/rama-front.webp",
-      "bytes": 25378,
-      "sha256": "b17e36a974d070d33547a5760ccfc65e41eaa0752587612197bd8158e3fa33e2",
-      "source": "Project-authored asset",
-      "license": "Project art; see ASSET_LICENSES.md",
-      "releaseStatus": "project",
-      "production": true
-    },
-    {
-      "path": "review/rama-look-development.webp",
-      "bytes": 209306,
-      "sha256": "4a80d5a811e992316c18e3084fb9bed9a6db08c6b0bcae0e0a1f4d4c9f610b1d",
-      "source": "Project-authored asset",
-      "license": "Project art; see ASSET_LICENSES.md",
-      "releaseStatus": "project",
-      "production": true
-    },
-    {
-      "path": "review/rama-rear.webp",
-      "bytes": 17296,
-      "sha256": "e2fdb20d0397af01e1c6e414e6c8813cafecdeae444f8f49e986a36af82f5104",
-      "source": "Project-authored asset",
-      "license": "Project art; see ASSET_LICENSES.md",
-      "releaseStatus": "project",
-      "production": true
-    },
-    {
-      "path": "review/rama-side.webp",
-      "bytes": 16882,
-      "sha256": "b4f344b6d1f07842e6a2c5a1992e219b39ca09b801fee1e34d1772f42f5ef2bb",
-      "source": "Project-authored asset",
-      "license": "Project art; see ASSET_LICENSES.md",
-      "releaseStatus": "project",
-      "production": true
-    },
-    {
-      "path": "review/rama-supplied.webp",
-      "bytes": 30344,
-      "sha256": "3b0a7d91013df30b9c5924f5a3152c205336d9d62db4372a2f20f5ec74535ee5",
-      "source": "Project-authored asset",
-      "license": "Project art; see ASSET_LICENSES.md",
-      "releaseStatus": "project",
-      "production": true
-    },
-    {
-      "path": "review/rama-walk.webp",
-      "bytes": 18216,
-      "sha256": "b6f3b301ee53dd11e1eff6fff540b2258175fa1bafdf1996b34e59ebd48e4509",
-      "source": "Project-authored asset",
-      "license": "Project art; see ASSET_LICENSES.md",
-      "releaseStatus": "project",
-      "production": true
-    },
-    {
-      "path": "models/rama-review.glb",
-      "bytes": 4439452,
-      "sha256": "9d6a5f1f3d141c17df4601cd067db7996a3a3616c689f5699579d0403498e526",
-      "source": "MakeHuman / MPFB CC0 body + project costume; ASSET_LICENSES.md",
-      "license": "CC0-1.0 + project art",
-      "releaseStatus": "project",
-      "production": true
-    },
-    {
-      "path": "models/studio_small_09.hdr",
-      "bytes": 1615248,
-      "sha256": "e7cfda5f4e98e623db12b8bfd0184e048488e4855d9c83e2751fb44a32e80c45",
-      "source": "https://polyhaven.com/a/studio_small_09",
+      "path": "audio/combat/block.mp3",
+      "bytes": 4887,
+      "sha256": "f02797bbd2b6afc836450919f56ae028f9221854bd4a0a8cdf0093b2af8efd9c",
+      "source": "https://opengameart.org/content/100-cc0-sfx",
       "license": "CC0-1.0",
       "releaseStatus": "commercial-compatible",
+      "production": true,
+      "sourceFile": "hit_04.ogg",
+      "author": "rubberduck",
+      "optimization": "mono 44.1 kHz MP3, -20 LUFS / -3 dBTP; FFmpeg"
+    },
+    {
+      "path": "audio/combat/cloth.mp3",
+      "bytes": 5745,
+      "sha256": "2213384a4ab69afcf0c96873a64cec1c6cd779f2fb1336c268af4d94739680cc",
+      "source": "https://opengameart.org/content/rpg-sound-pack",
+      "license": "CC0-1.0",
+      "releaseStatus": "commercial-compatible",
+      "production": true,
+      "sourceFile": "RPG Sound Pack/inventory/cloth.wav",
+      "author": "artisticdude",
+      "optimization": "mono 44.1 kHz MP3, -20 LUFS / -3 dBTP; FFmpeg"
+    },
+    {
+      "path": "audio/combat/impact-1.mp3",
+      "bytes": 3380,
+      "sha256": "6768e876099fc7551467c6c987e85246f00aed418284f792989520fde8607815",
+      "source": "https://opengameart.org/content/100-cc0-sfx",
+      "license": "CC0-1.0",
+      "releaseStatus": "commercial-compatible",
+      "production": true,
+      "sourceFile": "hit_01.ogg",
+      "author": "rubberduck",
+      "optimization": "mono 44.1 kHz MP3, -20 LUFS / -3 dBTP; FFmpeg"
+    },
+    {
+      "path": "audio/combat/impact-2.mp3",
+      "bytes": 3846,
+      "sha256": "799b2200f96676ac06daf42a38802ee7661639d6a6dd68eae9c346d0a9d33840",
+      "source": "https://opengameart.org/content/100-cc0-sfx",
+      "license": "CC0-1.0",
+      "releaseStatus": "commercial-compatible",
+      "production": true,
+      "sourceFile": "hit_02.ogg",
+      "author": "rubberduck",
+      "optimization": "mono 44.1 kHz MP3, -20 LUFS / -3 dBTP; FFmpeg"
+    },
+    {
+      "path": "audio/combat/impact-3.mp3",
+      "bytes": 4653,
+      "sha256": "1825586fea0e13bc0fa446c4c6ded1593cbdd367215f84b1be4ef4e81c1f46ab",
+      "source": "https://opengameart.org/content/100-cc0-sfx",
+      "license": "CC0-1.0",
+      "releaseStatus": "commercial-compatible",
+      "production": true,
+      "sourceFile": "hit_03.ogg",
+      "author": "rubberduck",
+      "optimization": "mono 44.1 kHz MP3, -20 LUFS / -3 dBTP; FFmpeg"
+    },
+    {
+      "path": "audio/combat/round.mp3",
+      "bytes": 12670,
+      "sha256": "783944b482326ba5dafbd5e533e3f57ed185c9dfdf28e832e295e25fdf1cbc6f",
+      "source": "https://opengameart.org/content/100-cc0-sfx",
+      "license": "CC0-1.0",
+      "releaseStatus": "commercial-compatible",
+      "production": true,
+      "sourceFile": "gong_01.ogg",
+      "author": "rubberduck",
+      "optimization": "mono 44.1 kHz MP3, -20 LUFS / -3 dBTP; FFmpeg"
+    },
+    {
+      "path": "audio/combat/swing-1.mp3",
+      "bytes": 3608,
+      "sha256": "f6aec15246596e8d00952a05ec084a75703b0e6e85029ac780c1c8850c9b472b",
+      "source": "https://opengameart.org/content/rpg-sound-pack",
+      "license": "CC0-1.0",
+      "releaseStatus": "commercial-compatible",
+      "production": true,
+      "sourceFile": "RPG Sound Pack/battle/swing.wav",
+      "author": "artisticdude",
+      "optimization": "mono 44.1 kHz MP3, -20 LUFS / -3 dBTP; FFmpeg"
+    },
+    {
+      "path": "audio/combat/swing-2.mp3",
+      "bytes": 2799,
+      "sha256": "ea6d9cedb8dd9d85419720e6e761fd5ebcd40a973fe7eb170e338fd0196742c1",
+      "source": "https://opengameart.org/content/rpg-sound-pack",
+      "license": "CC0-1.0",
+      "releaseStatus": "commercial-compatible",
+      "production": true,
+      "sourceFile": "RPG Sound Pack/battle/swing2.wav",
+      "author": "artisticdude",
+      "optimization": "mono 44.1 kHz MP3, -20 LUFS / -3 dBTP; FFmpeg"
+    },
+    {
+      "path": "audio/combat/sword.mp3",
+      "bytes": 6916,
+      "sha256": "1cbb865483ab1cc909adb39a93ccdf2b880b28d506b29f6f14dfa9074b6c5f25",
+      "source": "https://opengameart.org/content/rpg-sound-pack",
+      "license": "CC0-1.0",
+      "releaseStatus": "commercial-compatible",
+      "production": true,
+      "sourceFile": "RPG Sound Pack/battle/sword-unsheathe.wav",
+      "author": "artisticdude",
+      "optimization": "mono 44.1 kHz MP3, -20 LUFS / -3 dBTP; FFmpeg"
+    },
+    {
+      "path": "audio/combat/victory.mp3",
+      "bytes": 10379,
+      "sha256": "dc3235680de2621f745dea811848bf26c564407a5e7a52acfeae1fa906126001",
+      "source": "https://opengameart.org/content/100-cc0-sfx",
+      "license": "CC0-1.0",
+      "releaseStatus": "commercial-compatible",
+      "production": true,
+      "sourceFile": "gong_02.ogg",
+      "author": "rubberduck",
+      "optimization": "mono 44.1 kHz MP3, -20 LUFS / -3 dBTP; FFmpeg"
+    },
+    {
+      "path": "decoders/ktx2/NOTICE.md",
+      "bytes": 836,
+      "sha256": "3797cc9d9f55a256d3397dd754082edff4d9e519f68723b0e95e7553e1b33a81",
+      "source": "https://github.com/BabylonJS/Babylon.js",
+      "license": "Apache-2.0; zstd BSD-3-Clause; bundled notices",
+      "releaseStatus": "commercial-compatible",
+      "production": true
+    },
+    {
+      "path": "decoders/ktx2/license.md",
+      "bytes": 24734,
+      "sha256": "a5f49089897509e43a03cfb81e1fd689e3b9e00f3381c5ec74a12cb716c7df49",
+      "source": "https://github.com/BabylonJS/Babylon.js",
+      "license": "Apache-2.0; zstd BSD-3-Clause; bundled notices",
+      "releaseStatus": "commercial-compatible",
+      "production": true
+    },
+    {
+      "path": "decoders/ktx2/msc_basis_transcoder.js",
+      "bytes": 63339,
+      "sha256": "912a6489ec7c4b7b61b8bb32fb337b0107ac6973a36f182eee3c726099f60c37",
+      "source": "https://github.com/BabylonJS/Babylon.js",
+      "license": "Apache-2.0; zstd BSD-3-Clause; bundled notices",
+      "releaseStatus": "commercial-compatible",
+      "production": true
+    },
+    {
+      "path": "decoders/ktx2/msc_basis_transcoder.wasm",
+      "bytes": 455582,
+      "sha256": "29becbf0eef2ce9f6d72109ad217704ec3799c432da0c26e3893b793ecab6bdc",
+      "source": "https://github.com/BabylonJS/Babylon.js",
+      "license": "Apache-2.0; zstd BSD-3-Clause; bundled notices",
+      "releaseStatus": "commercial-compatible",
+      "production": true
+    },
+    {
+      "path": "decoders/ktx2/uastc_astc.wasm",
+      "bytes": 12212,
+      "sha256": "6846c972b4a52d938866f43896fd2b2450052da807cdd1285e898be80614d612",
+      "source": "https://github.com/BabylonJS/Babylon.js",
+      "license": "Apache-2.0; zstd BSD-3-Clause; bundled notices",
+      "releaseStatus": "commercial-compatible",
+      "production": true
+    },
+    {
+      "path": "decoders/ktx2/uastc_bc7.wasm",
+      "bytes": 14650,
+      "sha256": "be442ab8c0cbf734ded98e6ad38112aaba23c83bfeecac4213ded54631fc4eef",
+      "source": "https://github.com/BabylonJS/Babylon.js",
+      "license": "Apache-2.0; zstd BSD-3-Clause; bundled notices",
+      "releaseStatus": "commercial-compatible",
+      "production": true
+    },
+    {
+      "path": "decoders/ktx2/uastc_r8_unorm.wasm",
+      "bytes": 14139,
+      "sha256": "0467c98b150a630e5a51f7810843e8b7fd9aad22e3888baf70aad255c55d02bc",
+      "source": "https://github.com/BabylonJS/Babylon.js",
+      "license": "Apache-2.0; zstd BSD-3-Clause; bundled notices",
+      "releaseStatus": "commercial-compatible",
+      "production": true
+    },
+    {
+      "path": "decoders/ktx2/uastc_rg8_unorm.wasm",
+      "bytes": 17611,
+      "sha256": "fb45a2c103c59cec21c3708a6534d43cd4381669f66d3292dd8a6e4e1956d773",
+      "source": "https://github.com/BabylonJS/Babylon.js",
+      "license": "Apache-2.0; zstd BSD-3-Clause; bundled notices",
+      "releaseStatus": "commercial-compatible",
+      "production": true
+    },
+    {
+      "path": "decoders/ktx2/uastc_rgba8_srgb_v2.wasm",
+      "bytes": 24158,
+      "sha256": "1f4d2e8bfef4e31679b23d473e1c410c29f7e485a739e76c5b357628f4190874",
+      "source": "https://github.com/BabylonJS/Babylon.js",
+      "license": "Apache-2.0; zstd BSD-3-Clause; bundled notices",
+      "releaseStatus": "commercial-compatible",
+      "production": true
+    },
+    {
+      "path": "decoders/ktx2/uastc_rgba8_unorm_v2.wasm",
+      "bytes": 30121,
+      "sha256": "b7470b26a847994cdeb9226eeba1e3711688e378ee438b7dd941e83cb598b694",
+      "source": "https://github.com/BabylonJS/Babylon.js",
+      "license": "Apache-2.0; zstd BSD-3-Clause; bundled notices",
+      "releaseStatus": "commercial-compatible",
+      "production": true
+    },
+    {
+      "path": "decoders/ktx2/zstddec.wasm",
+      "bytes": 29232,
+      "sha256": "67d12d34f82ef700ec3a3795a77590252858c70330908a87ed1e73efc268cb4b",
+      "source": "https://github.com/BabylonJS/Babylon.js",
+      "license": "Apache-2.0; zstd BSD-3-Clause; bundled notices",
+      "releaseStatus": "commercial-compatible",
+      "production": true
+    },
+    {
+      "path": "decoders/meshopt-LICENSE.md",
+      "bytes": 1100,
+      "sha256": "2c420c79ff65dea863ce1990a173ebd1e6e5778116d498e54738ae5002799509",
+      "source": "https://github.com/zeux/meshoptimizer",
+      "license": "MIT",
+      "releaseStatus": "commercial-compatible",
+      "production": true
+    },
+    {
+      "path": "decoders/meshopt_decoder.js",
+      "bytes": 25679,
+      "sha256": "1c44b6ad06140bb90a6e8f383204f4dcfc34e45df0010c598b3b570cf5de1ca4",
+      "source": "https://github.com/zeux/meshoptimizer",
+      "license": "MIT",
+      "releaseStatus": "commercial-compatible",
+      "production": true
+    },
+    {
+      "path": "icons/apple-touch-icon.png",
+      "bytes": 16219,
+      "sha256": "eb97b9bb4f968ac32a49d2fe46cd73782b4318ad65bd32c76eecb2feb82b28b8",
+      "source": "Project-authored asset",
+      "license": "Project art; see ASSET_LICENSES.md",
+      "releaseStatus": "project",
+      "production": true
+    },
+    {
+      "path": "icons/icon-192.png",
+      "bytes": 17458,
+      "sha256": "252890abceab91ef73ca876bf2f3b21036dc7db2d739b28df9ba4029cfdda1d6",
+      "source": "Project-authored asset",
+      "license": "Project art; see ASSET_LICENSES.md",
+      "releaseStatus": "project",
+      "production": true
+    },
+    {
+      "path": "icons/icon-512.png",
+      "bytes": 24798,
+      "sha256": "ad7ec08ea54602daeade67dbfeaad4a10d3e2017904b538e1e8fec0c7bf47f75",
+      "source": "Project-authored asset",
+      "license": "Project art; see ASSET_LICENSES.md",
+      "releaseStatus": "project",
+      "production": true
+    },
+    {
+      "path": "icons/maskable.png",
+      "bytes": 24798,
+      "sha256": "ad7ec08ea54602daeade67dbfeaad4a10d3e2017904b538e1e8fec0c7bf47f75",
+      "source": "Project-authored asset",
+      "license": "Project art; see ASSET_LICENSES.md",
+      "releaseStatus": "project",
+      "production": true
+    },
+    {
+      "path": "licenses/ASSET_LICENSES.md",
+      "bytes": 6940,
+      "sha256": "589886808ebd65dca3707da04ccb96b98d965817a8456cfc276067110b4c9551",
+      "source": "Project-authored asset",
+      "license": "Project art; see ASSET_LICENSES.md",
+      "releaseStatus": "project",
+      "production": true
+    },
+    {
+      "path": "licenses/Apache-2.0.txt",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "source": "Project-authored asset",
+      "license": "Project art; see ASSET_LICENSES.md",
+      "releaseStatus": "project",
+      "production": true
+    },
+    {
+      "path": "licenses/Capacitor-MIT.txt",
+      "bytes": 1075,
+      "sha256": "9c6ebf3e5ab832ba4d5af38f340978e1fedbfee6e3d23662dfdb8917a9d864dd",
+      "source": "Project-authored asset",
+      "license": "Project art; see ASSET_LICENSES.md",
+      "releaseStatus": "project",
+      "production": true
+    },
+    {
+      "path": "licenses/Cinzel-OFL.txt",
+      "bytes": 4475,
+      "sha256": "e7440e690fe3f0671e13dfc72980d0387e304e3e2673486be0369b4e65323c38",
+      "source": "https://fonts.google.com/specimen/Cinzel",
+      "license": "OFL-1.1",
+      "releaseStatus": "commercial-compatible",
+      "production": true
+    },
+    {
+      "path": "licenses/THIRD_PARTY_NOTICES.md",
+      "bytes": 2345,
+      "sha256": "bf3940b3f22f170eba9a9ef3cdf4961a904bb8e840716c8ea40322d162e02d74",
+      "source": "Project-authored asset",
+      "license": "Project art; see ASSET_LICENSES.md",
+      "releaseStatus": "project",
+      "production": true
+    },
+    {
+      "path": "manifest.webmanifest",
+      "bytes": 634,
+      "sha256": "049a7d102a1ea4db8aabd24f3ee721c4c3f024b29c394330eb3eae4d12faebb1",
+      "source": "Project-authored asset",
+      "license": "Project art; see ASSET_LICENSES.md",
+      "releaseStatus": "project",
       "production": true
     },
     {
@@ -340,295 +550,112 @@
       "production": true
     },
     {
-      "path": "licenses/ASSET_LICENSES.md",
-      "bytes": 6896,
-      "sha256": "d224a7a801af20a793bbc9f7bbbafd37120c21ab425bd76283828f0d007352aa",
+      "path": "models/rama-review.glb",
+      "bytes": 4439452,
+      "sha256": "9d6a5f1f3d141c17df4601cd067db7996a3a3616c689f5699579d0403498e526",
+      "source": "MakeHuman / MPFB CC0 body + project costume; ASSET_LICENSES.md",
+      "license": "CC0-1.0 + project art",
+      "releaseStatus": "project",
+      "production": true
+    },
+    {
+      "path": "models/studio_small_09.hdr",
+      "bytes": 1615248,
+      "sha256": "e7cfda5f4e98e623db12b8bfd0184e048488e4855d9c83e2751fb44a32e80c45",
+      "source": "https://polyhaven.com/a/studio_small_09",
+      "license": "CC0-1.0",
+      "releaseStatus": "commercial-compatible",
+      "production": true
+    },
+    {
+      "path": "review/01-first-render.png",
+      "bytes": 89377,
+      "sha256": "2698ad3e4a7d6ee215feea98f517f039e2d9708c7441458338acce39e511431d",
       "source": "Project-authored asset",
       "license": "Project art; see ASSET_LICENSES.md",
       "releaseStatus": "project",
       "production": true
     },
     {
-      "path": "licenses/Cinzel-OFL.txt",
-      "bytes": 4382,
-      "sha256": "f5a242cf68ad6ebd0603b3359a74c593ca080318a681035be5296ba2c6b04ae6",
-      "source": "https://fonts.google.com/specimen/Cinzel",
-      "license": "OFL-1.1",
-      "releaseStatus": "commercial-compatible",
-      "production": true
-    },
-    {
-      "path": "icons/apple-touch-icon.png",
-      "bytes": 16219,
-      "sha256": "eb97b9bb4f968ac32a49d2fe46cd73782b4318ad65bd32c76eecb2feb82b28b8",
+      "path": "review/rama-attack.webp",
+      "bytes": 18468,
+      "sha256": "9992828b292de14467069d0be5b811ff18205a14e67f58a255012955516d1df3",
       "source": "Project-authored asset",
       "license": "Project art; see ASSET_LICENSES.md",
       "releaseStatus": "project",
       "production": true
     },
     {
-      "path": "icons/icon-192.png",
-      "bytes": 17458,
-      "sha256": "252890abceab91ef73ca876bf2f3b21036dc7db2d739b28df9ba4029cfdda1d6",
+      "path": "review/rama-bow.webp",
+      "bytes": 19788,
+      "sha256": "0337a31d134c99f2af8ab1db6769f0a6d7c802d691e78eab277eca417409daaf",
       "source": "Project-authored asset",
       "license": "Project art; see ASSET_LICENSES.md",
       "releaseStatus": "project",
       "production": true
     },
     {
-      "path": "icons/icon-512.png",
-      "bytes": 24798,
-      "sha256": "ad7ec08ea54602daeade67dbfeaad4a10d3e2017904b538e1e8fec0c7bf47f75",
+      "path": "review/rama-face.webp",
+      "bytes": 27622,
+      "sha256": "9fa8ab574bdf6fe35f7f5c38c560599603b0ed8baf83c36da26eb73e4ed36dca",
       "source": "Project-authored asset",
       "license": "Project art; see ASSET_LICENSES.md",
       "releaseStatus": "project",
       "production": true
     },
     {
-      "path": "icons/maskable.png",
-      "bytes": 24798,
-      "sha256": "ad7ec08ea54602daeade67dbfeaad4a10d3e2017904b538e1e8fec0c7bf47f75",
+      "path": "review/rama-front.webp",
+      "bytes": 25378,
+      "sha256": "b17e36a974d070d33547a5760ccfc65e41eaa0752587612197bd8158e3fa33e2",
       "source": "Project-authored asset",
       "license": "Project art; see ASSET_LICENSES.md",
       "releaseStatus": "project",
       "production": true
     },
     {
-      "path": "decoders/meshopt-LICENSE.md",
-      "bytes": 1079,
-      "sha256": "f03037ca7bad1e3eb7f4a63fa6084a8baabd5ba30d3c239a9a7f35705d873e26",
-      "source": "https://github.com/BabylonJS/Babylon.js",
-      "license": "Apache-2.0; zstd BSD-3-Clause; bundled notices",
-      "releaseStatus": "commercial-compatible",
+      "path": "review/rama-look-development.webp",
+      "bytes": 209306,
+      "sha256": "4a80d5a811e992316c18e3084fb9bed9a6db08c6b0bcae0e0a1f4d4c9f610b1d",
+      "source": "Project-authored asset",
+      "license": "Project art; see ASSET_LICENSES.md",
+      "releaseStatus": "project",
       "production": true
     },
     {
-      "path": "decoders/meshopt_decoder.js",
-      "bytes": 25486,
-      "sha256": "a706bbac4cfbea66798936a2c35d1036f594fec955514508e9c14ec329f020fd",
-      "source": "https://github.com/BabylonJS/Babylon.js",
-      "license": "Apache-2.0; zstd BSD-3-Clause; bundled notices",
-      "releaseStatus": "commercial-compatible",
+      "path": "review/rama-rear.webp",
+      "bytes": 17296,
+      "sha256": "e2fdb20d0397af01e1c6e414e6c8813cafecdeae444f8f49e986a36af82f5104",
+      "source": "Project-authored asset",
+      "license": "Project art; see ASSET_LICENSES.md",
+      "releaseStatus": "project",
       "production": true
     },
     {
-      "path": "decoders/ktx2/NOTICE.md",
-      "bytes": 821,
-      "sha256": "a08d8fde9948804d9c771da238d5b34e284caca5dc269dcf3c443fbd18fca7db",
-      "source": "https://github.com/BabylonJS/Babylon.js",
-      "license": "Apache-2.0; zstd BSD-3-Clause; bundled notices",
-      "releaseStatus": "commercial-compatible",
+      "path": "review/rama-side.webp",
+      "bytes": 16882,
+      "sha256": "b4f344b6d1f07842e6a2c5a1992e219b39ca09b801fee1e34d1772f42f5ef2bb",
+      "source": "Project-authored asset",
+      "license": "Project art; see ASSET_LICENSES.md",
+      "releaseStatus": "project",
       "production": true
     },
     {
-      "path": "decoders/ktx2/license.md",
-      "bytes": 24734,
-      "sha256": "a5f49089897509e43a03cfb81e1fd689e3b9e00f3381c5ec74a12cb716c7df49",
-      "source": "https://github.com/BabylonJS/Babylon.js",
-      "license": "Apache-2.0; zstd BSD-3-Clause; bundled notices",
-      "releaseStatus": "commercial-compatible",
+      "path": "review/rama-supplied.webp",
+      "bytes": 30344,
+      "sha256": "3b0a7d91013df30b9c5924f5a3152c205336d9d62db4372a2f20f5ec74535ee5",
+      "source": "Project-authored asset",
+      "license": "Project art; see ASSET_LICENSES.md",
+      "releaseStatus": "project",
       "production": true
     },
     {
-      "path": "decoders/ktx2/msc_basis_transcoder.js",
-      "bytes": 63318,
-      "sha256": "b8906bae7e55606aba070642eb3bce790a2b5aea774874e120e9fd41f7c7d60b",
-      "source": "https://github.com/BabylonJS/Babylon.js",
-      "license": "Apache-2.0; zstd BSD-3-Clause; bundled notices",
-      "releaseStatus": "commercial-compatible",
+      "path": "review/rama-walk.webp",
+      "bytes": 18216,
+      "sha256": "b6f3b301ee53dd11e1eff6fff540b2258175fa1bafdf1996b34e59ebd48e4509",
+      "source": "Project-authored asset",
+      "license": "Project art; see ASSET_LICENSES.md",
+      "releaseStatus": "project",
       "production": true
-    },
-    {
-      "path": "decoders/ktx2/msc_basis_transcoder.wasm",
-      "bytes": 455582,
-      "sha256": "29becbf0eef2ce9f6d72109ad217704ec3799c432da0c26e3893b793ecab6bdc",
-      "source": "https://github.com/BabylonJS/Babylon.js",
-      "license": "Apache-2.0; zstd BSD-3-Clause; bundled notices",
-      "releaseStatus": "commercial-compatible",
-      "production": true
-    },
-    {
-      "path": "decoders/ktx2/uastc_astc.wasm",
-      "bytes": 12212,
-      "sha256": "6846c972b4a52d938866f43896fd2b2450052da807cdd1285e898be80614d612",
-      "source": "https://github.com/BabylonJS/Babylon.js",
-      "license": "Apache-2.0; zstd BSD-3-Clause; bundled notices",
-      "releaseStatus": "commercial-compatible",
-      "production": true
-    },
-    {
-      "path": "decoders/ktx2/uastc_bc7.wasm",
-      "bytes": 14650,
-      "sha256": "be442ab8c0cbf734ded98e6ad38112aaba23c83bfeecac4213ded54631fc4eef",
-      "source": "https://github.com/BabylonJS/Babylon.js",
-      "license": "Apache-2.0; zstd BSD-3-Clause; bundled notices",
-      "releaseStatus": "commercial-compatible",
-      "production": true
-    },
-    {
-      "path": "decoders/ktx2/uastc_r8_unorm.wasm",
-      "bytes": 14139,
-      "sha256": "0467c98b150a630e5a51f7810843e8b7fd9aad22e3888baf70aad255c55d02bc",
-      "source": "https://github.com/BabylonJS/Babylon.js",
-      "license": "Apache-2.0; zstd BSD-3-Clause; bundled notices",
-      "releaseStatus": "commercial-compatible",
-      "production": true
-    },
-    {
-      "path": "decoders/ktx2/uastc_rg8_unorm.wasm",
-      "bytes": 17611,
-      "sha256": "fb45a2c103c59cec21c3708a6534d43cd4381669f66d3292dd8a6e4e1956d773",
-      "source": "https://github.com/BabylonJS/Babylon.js",
-      "license": "Apache-2.0; zstd BSD-3-Clause; bundled notices",
-      "releaseStatus": "commercial-compatible",
-      "production": true
-    },
-    {
-      "path": "decoders/ktx2/uastc_rgba8_srgb_v2.wasm",
-      "bytes": 24158,
-      "sha256": "1f4d2e8bfef4e31679b23d473e1c410c29f7e485a739e76c5b357628f4190874",
-      "source": "https://github.com/BabylonJS/Babylon.js",
-      "license": "Apache-2.0; zstd BSD-3-Clause; bundled notices",
-      "releaseStatus": "commercial-compatible",
-      "production": true
-    },
-    {
-      "path": "decoders/ktx2/uastc_rgba8_unorm_v2.wasm",
-      "bytes": 30121,
-      "sha256": "b7470b26a847994cdeb9226eeba1e3711688e378ee438b7dd941e83cb598b694",
-      "source": "https://github.com/BabylonJS/Babylon.js",
-      "license": "Apache-2.0; zstd BSD-3-Clause; bundled notices",
-      "releaseStatus": "commercial-compatible",
-      "production": true
-    },
-    {
-      "path": "decoders/ktx2/zstddec.wasm",
-      "bytes": 29232,
-      "sha256": "67d12d34f82ef700ec3a3795a77590252858c70330908a87ed1e73efc268cb4b",
-      "source": "https://github.com/BabylonJS/Babylon.js",
-      "license": "Apache-2.0; zstd BSD-3-Clause; bundled notices",
-      "releaseStatus": "commercial-compatible",
-      "production": true
-    },
-    {
-      "path": "audio/combat/block.mp3",
-      "bytes": 4887,
-      "sha256": "f02797bbd2b6afc836450919f56ae028f9221854bd4a0a8cdf0093b2af8efd9c",
-      "source": "https://opengameart.org/content/100-cc0-sfx",
-      "license": "CC0-1.0",
-      "releaseStatus": "commercial-compatible",
-      "production": true,
-      "sourceFile": "hit_04.ogg",
-      "author": "rubberduck",
-      "optimization": "mono 44.1 kHz MP3, -20 LUFS / -3 dBTP; FFmpeg"
-    },
-    {
-      "path": "audio/combat/cloth.mp3",
-      "bytes": 5745,
-      "sha256": "2213384a4ab69afcf0c96873a64cec1c6cd779f2fb1336c268af4d94739680cc",
-      "source": "https://opengameart.org/content/rpg-sound-pack",
-      "license": "CC0-1.0",
-      "releaseStatus": "commercial-compatible",
-      "production": true,
-      "sourceFile": "RPG Sound Pack/inventory/cloth.wav",
-      "author": "artisticdude",
-      "optimization": "mono 44.1 kHz MP3, -20 LUFS / -3 dBTP; FFmpeg"
-    },
-    {
-      "path": "audio/combat/impact-1.mp3",
-      "bytes": 3380,
-      "sha256": "6768e876099fc7551467c6c987e85246f00aed418284f792989520fde8607815",
-      "source": "https://opengameart.org/content/100-cc0-sfx",
-      "license": "CC0-1.0",
-      "releaseStatus": "commercial-compatible",
-      "production": true,
-      "sourceFile": "hit_01.ogg",
-      "author": "rubberduck",
-      "optimization": "mono 44.1 kHz MP3, -20 LUFS / -3 dBTP; FFmpeg"
-    },
-    {
-      "path": "audio/combat/impact-2.mp3",
-      "bytes": 3846,
-      "sha256": "799b2200f96676ac06daf42a38802ee7661639d6a6dd68eae9c346d0a9d33840",
-      "source": "https://opengameart.org/content/100-cc0-sfx",
-      "license": "CC0-1.0",
-      "releaseStatus": "commercial-compatible",
-      "production": true,
-      "sourceFile": "hit_02.ogg",
-      "author": "rubberduck",
-      "optimization": "mono 44.1 kHz MP3, -20 LUFS / -3 dBTP; FFmpeg"
-    },
-    {
-      "path": "audio/combat/impact-3.mp3",
-      "bytes": 4653,
-      "sha256": "1825586fea0e13bc0fa446c4c6ded1593cbdd367215f84b1be4ef4e81c1f46ab",
-      "source": "https://opengameart.org/content/100-cc0-sfx",
-      "license": "CC0-1.0",
-      "releaseStatus": "commercial-compatible",
-      "production": true,
-      "sourceFile": "hit_03.ogg",
-      "author": "rubberduck",
-      "optimization": "mono 44.1 kHz MP3, -20 LUFS / -3 dBTP; FFmpeg"
-    },
-    {
-      "path": "audio/combat/round.mp3",
-      "bytes": 12670,
-      "sha256": "783944b482326ba5dafbd5e533e3f57ed185c9dfdf28e832e295e25fdf1cbc6f",
-      "source": "https://opengameart.org/content/100-cc0-sfx",
-      "license": "CC0-1.0",
-      "releaseStatus": "commercial-compatible",
-      "production": true,
-      "sourceFile": "gong_01.ogg",
-      "author": "rubberduck",
-      "optimization": "mono 44.1 kHz MP3, -20 LUFS / -3 dBTP; FFmpeg"
-    },
-    {
-      "path": "audio/combat/swing-1.mp3",
-      "bytes": 3608,
-      "sha256": "f6aec15246596e8d00952a05ec084a75703b0e6e85029ac780c1c8850c9b472b",
-      "source": "https://opengameart.org/content/rpg-sound-pack",
-      "license": "CC0-1.0",
-      "releaseStatus": "commercial-compatible",
-      "production": true,
-      "sourceFile": "RPG Sound Pack/battle/swing.wav",
-      "author": "artisticdude",
-      "optimization": "mono 44.1 kHz MP3, -20 LUFS / -3 dBTP; FFmpeg"
-    },
-    {
-      "path": "audio/combat/swing-2.mp3",
-      "bytes": 2799,
-      "sha256": "ea6d9cedb8dd9d85419720e6e761fd5ebcd40a973fe7eb170e338fd0196742c1",
-      "source": "https://opengameart.org/content/rpg-sound-pack",
-      "license": "CC0-1.0",
-      "releaseStatus": "commercial-compatible",
-      "production": true,
-      "sourceFile": "RPG Sound Pack/battle/swing2.wav",
-      "author": "artisticdude",
-      "optimization": "mono 44.1 kHz MP3, -20 LUFS / -3 dBTP; FFmpeg"
-    },
-    {
-      "path": "audio/combat/sword.mp3",
-      "bytes": 6916,
-      "sha256": "1cbb865483ab1cc909adb39a93ccdf2b880b28d506b29f6f14dfa9074b6c5f25",
-      "source": "https://opengameart.org/content/rpg-sound-pack",
-      "license": "CC0-1.0",
-      "releaseStatus": "commercial-compatible",
-      "production": true,
-      "sourceFile": "RPG Sound Pack/battle/sword-unsheathe.wav",
-      "author": "artisticdude",
-      "optimization": "mono 44.1 kHz MP3, -20 LUFS / -3 dBTP; FFmpeg"
-    },
-    {
-      "path": "audio/combat/victory.mp3",
-      "bytes": 10379,
-      "sha256": "dc3235680de2621f745dea811848bf26c564407a5e7a52acfeae1fa906126001",
-      "source": "https://opengameart.org/content/100-cc0-sfx",
-      "license": "CC0-1.0",
-      "releaseStatus": "commercial-compatible",
-      "production": true,
-      "sourceFile": "gong_02.ogg",
-      "author": "rubberduck",
-      "optimization": "mono 44.1 kHz MP3, -20 LUFS / -3 dBTP; FFmpeg"
     }
   ]
 }

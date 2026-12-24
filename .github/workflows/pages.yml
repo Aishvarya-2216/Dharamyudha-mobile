@@ -5,6 +5,12 @@ on:
   push:
     branches: [main, lanka-battlefield]
   workflow_dispatch:
+    inputs:
+      deploy_pages:
+        description: Publish the verified site (requires asset rights and owner approval)
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -33,7 +39,7 @@ jobs:
           path: dist
 
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.deploy_pages == true
     needs: build
     runs-on: ubuntu-latest
     concurrency:

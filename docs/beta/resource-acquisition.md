@@ -1,13 +1,23 @@
-# Resource acquisition evidence
+# Bundled asset provenance
 
-The installed project packages, `public/models`, existing imported FBX libraries and `ASSET_LICENSES.md` were inspected before downloading new assets. Existing Poly Haven Red Sandstone Pavement, Sandstone Blocks 08, Wood Table 001 and Studio Small 09 were reused. Their existing runtime materials include color, OpenGL normal and packed surface maps.
+This is the current asset-source record for the beta bundle. Per-file details,
+hashes and release status are maintained in
+[public/asset-manifest.json](../../public/asset-manifest.json) and
+[ASSET_LICENSES.md](../../ASSET_LICENSES.md).
 
-- Official Poly Haven API `https://api.polyhaven.com/files/studio_small_09`: HTTP 200. Existing HDRI reused rather than duplicated.
-- Official ambientCG API `https://ambientcg.com/api/v3/assets?limit=1`: HTTP 200. No additional material was needed for the current arena.
-- Kenney impact-sounds, rpg-audio and interface-sounds pages: HTTP 200 and CC0 declarations. Their download-page JavaScript returned HTTP 403. No access restriction was bypassed. The already supplied Kenney particle pack remains integrated; two different CC0 sound packs were obtained from OpenGameArt instead.
-- `https://opengameart.org/content/100-cc0-sfx`: official asset page declares CC0, author rubberduck. Download `https://opengameart.org/sites/default/files/100-CC0-SFX_0.zip`.
-- `https://opengameart.org/content/rpg-sound-pack`: official asset page declares CC0, author artisticdude. Download `https://opengameart.org/sites/default/files/rpg_sound_pack.zip`.
-- Khronos KTX Software 4.4.2: official GitHub Linux x86_64 release archive, verified against its published SHA1. Installed only in workspace tools; no GPU inference installation or paid API.
-- Original Sound music request: service rejected clip settings before sending an audio request. No music output exists and no soundtrack is claimed complete. No repeated generation requests were made.
+| Runtime asset | Source and terms |
+| --- | --- |
+| Courtyard stone, wall maps, target wood and studio environment | Poly Haven assets under CC0-1.0. The specific source pages and transformations are recorded in `ASSET_LICENSES.md`. |
+| Hit-star, impact-spark and blade-arc images | Kenney Particle Pack, CC0-1.0; the source archive's license is preserved in `docs/lanka-review/kenney-particle-license.txt`. |
+| Ten combat audio cues | Selected files from the OpenGameArt [100 CC0 SFX](https://opengameart.org/content/100-cc0-sfx) pack by rubberduck and [RPG Sound Pack](https://opengameart.org/content/rpg-sound-pack) by artisticdude, both CC0-1.0. |
+| Cinzel font | Google Fonts, SIL Open Font License 1.1; license text is bundled. |
+| Babylon.js KTX2 decoder and transcoder binaries | Babylon.js/Khronos components under Apache-2.0, plus the Zstandard decoder under BSD-3-Clause. Notices and license text are bundled under `public/decoders/ktx2/`. |
+| Meshopt decoder | meshoptimizer, MIT; notice is bundled under `public/decoders/`. |
+| Rama and Ravana combat assets | Supplied GLBs, embedded weapons and imported FBX clips. Redistribution rights are not verified; these remain private-review-only. |
 
-Only ten selected recordings (58,883 bytes) are included in production. Raw archives and intermediate WAV/PNG files are stored in `/workspace/work/beta`, outside `public` and `dist`. The optimized runtime GLBs are derivatives; their unchanged masters remain in source control, excluded from `dist`. No additional characters, roster assets or arenas were acquired.
+The build keeps gameplay assets local for offline/native use. Source archives
+and intermediate processing files are not copied into the app. No additional
+fighter or arena is part of this release scope. Public distribution remains
+blocked until written permissions for the supplied combat assets are recorded.
+
+No music soundtrack is included or claimed complete.
