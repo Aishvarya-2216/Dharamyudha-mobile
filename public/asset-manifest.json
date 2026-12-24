@@ -5,7 +5,7 @@
     "Ravana",
     "Court of Lanka"
   ],
-  "productionBytes": 44868331,
+  "productionBytes": 44868533,
   "publicReleaseBlockedBy": [
     "User-supplied GLB, weapon and animation redistribution licenses"
   ],
@@ -294,8 +294,8 @@
     },
     {
       "path": "licenses/Apache-2.0.txt",
-      "bytes": 11358,
-      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11560,
+      "sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5",
       "source": "Project-authored asset",
       "license": "Project art; see ASSET_LICENSES.md",
       "releaseStatus": "project",

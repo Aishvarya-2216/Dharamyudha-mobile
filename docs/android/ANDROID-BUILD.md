@@ -8,7 +8,11 @@ are bundled locally.
 
 ## Local build
 
-Install Node.js 24, JDK 21 and Android SDK platform/build-tools 37. From the
+Install Node.js 24, JDK 21, Android SDK Platform 37 and Build Tools 36.0.0. The
+project uses Capacitor 9.2, AGP 9.4.1, Gradle 9.8.2 and JDK 21: AGP 9.4
+supports API 37 and requires Gradle 9.6 or newer and JDK 17 or newer. Gradle
+9.8.2 runs on JDK 21. Capacitor's Android plugin uses the same AGP 9.4.1
+version. From the
 repository root:
 
 ```powershell
@@ -63,16 +67,31 @@ field. Clear the clipboard after saving:
 ) | Set-Clipboard
 ```
 
+The workflow accepts SDK licenses through `android-actions/setup-android` and
+installs only the supported `platform-tools` package through that action; it
+does not request the retired SDK `tools` package. It then installs the stable
+API 37 platform and Build Tools 36.0.0 explicitly. License acceptance errors
+are not piped away or ignored.
+
 The workflow writes the decoded key only to the runner's temporary directory,
 sets restrictive file permissions, signs the release variant when all four
 secrets exist, and verifies the APK with `apksigner`. Partial signing
 configuration fails the build. Without secrets it builds and labels an
-unsigned verification APK. The workflow never creates a GitHub Release.
+unsigned verification APK.
 
 Run **Build Dharmayudha Android APK** with the desired `source_ref`. Enable
-`upload_apk` only when an artifact is needed; artifacts expire after seven
-days. The signed APK is named `Dharmayudha-Android.apk`; an unsigned artifact
-is explicitly named `Dharmayudha-Android-unsigned.apk`.
+`upload_apk` only when a short-lived artifact is needed; artifacts expire
+after seven days. The signed APK is named `Dharmayudha-Android.apk`; an
+unsigned artifact is explicitly named `Dharmayudha-Android-unsigned.apk`.
+
+Permanent GitHub Releases can be created only through a manual run with
+`publish_release` enabled, `confirm_asset_rights` explicitly checked, all
+signing secrets configured and the `public-beta-release` environment approved.
+Configure that environment with required reviewers in repository settings.
+The workflow publishes the signed APK and SHA-256 file only after confirming
+that this repository is public; it does not change repository visibility.
+Keep the README download button pending until asset rights, release approval
+and public repository access are confirmed.
 
 ## Package checks and device testing
 
