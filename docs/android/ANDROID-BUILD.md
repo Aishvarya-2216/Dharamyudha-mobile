@@ -8,9 +8,9 @@ are bundled locally.
 
 ## Local build
 
-Install Node.js 24, JDK 21, Android SDK Platform 37 and Build Tools 36.0.0. The
+Install Node.js 24, JDK 21, Android SDK Platform 36 and Build Tools 36.0.0. The
 project uses Capacitor 9.2, AGP 9.4.1, Gradle 9.8.2 and JDK 21: AGP 9.4
-supports API 37 and requires Gradle 9.6 or newer and JDK 17 or newer. Gradle
+supports API 36 and requires Gradle 9.6 or newer and JDK 17 or newer. Gradle
 9.8.2 runs on JDK 21. Capacitor's Android plugin uses the same AGP 9.4.1
 version. From the
 repository root:
@@ -68,10 +68,10 @@ field. Clear the clipboard after saving:
 ```
 
 The workflow accepts SDK licenses through `android-actions/setup-android` and
-installs only the supported `platform-tools` package through that action; it
-does not request the retired SDK `tools` package. It then installs the stable
-API 37 platform and Build Tools 36.0.0 explicitly. License acceptance errors
-are not piped away or ignored.
+uses the current Android CLI to install `platform-tools`, the stable API 36
+platform and Build Tools 36.0.0. It does not request the retired SDK `tools`
+package or call deprecated `sdkmanager` directly. License acceptance errors
+are surfaced by the setup action and installation failures fail the build.
 
 The workflow writes the decoded key only to the runner's temporary directory,
 sets restrictive file permissions, signs the release variant when all four

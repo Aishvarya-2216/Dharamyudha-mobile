@@ -169,8 +169,8 @@ for the current build gates and platform limitations.
 
 ## Development
 
-Prerequisites: Node.js 24. For Android, also install JDK 21 and Android SDK
-platform/build-tools 37. For iOS builds, use macOS with Xcode.
+Prerequisites: Node.js 24. For Android, also install JDK 21, Android SDK
+Platform 36 and Build Tools 36.0.0. For iOS builds, use macOS with Xcode.
 
 ```sh
 npm ci

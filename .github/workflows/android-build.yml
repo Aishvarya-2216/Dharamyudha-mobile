@@ -75,16 +75,23 @@ jobs:
         with:
           accept-android-sdk-licenses: true
           log-accepted-android-sdk-licenses: false
-          packages: platform-tools
+          packages: ''
       - name: Install Android SDK packages
         run: |
           set -euo pipefail
-          sdkmanager --channel=0 --sdk_root="$ANDROID_HOME" --install \
-            "platforms;android-37" \
-            "build-tools;36.0.0"
-          sdkmanager --sdk_root="$ANDROID_HOME" --list_installed
-          sdkmanager --sdk_root="$ANDROID_HOME" --list_installed | grep -F "platforms;android-37"
-          sdkmanager --sdk_root="$ANDROID_HOME" --list_installed | grep -F "build-tools;36.0.0"
+          android_cli="$(find "$ANDROID_HOME/cmdline-tools" -mindepth 3 -maxdepth 3 -type f -name android -print | sort -V | tail -n 1)"
+          if [[ -z "$android_cli" ]]; then
+            echo "::error::Android CLI was not installed with the command-line tools."
+            exit 1
+          fi
+          "$android_cli" --sdk="$ANDROID_HOME" sdk install \
+            platform-tools \
+            platforms/android-36 \
+            build-tools/36.0.0
+          installed_packages="$("$android_cli" --sdk="$ANDROID_HOME" sdk list)"
+          printf '%s\n' "$installed_packages"
+          grep -F "platforms/android-36" <<< "$installed_packages"
+          grep -F "build-tools/36.0.0" <<< "$installed_packages"
           java -version
       - name: Install locked dependencies
         run: npm ci
