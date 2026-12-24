@@ -15,6 +15,10 @@ supports API 36 and requires Gradle 9.6 or newer and JDK 17 or newer. Gradle
 version. From the
 repository root:
 
+AndroidX Core is pinned to 1.18.0 because its published AAR metadata supports
+compile SDK 36; Core 1.19.x requires API 37. The other pinned Capacitor
+AndroidX libraries declare compile SDK requirements no higher than 36.
+
 ```powershell
 npm ci
 npm run check
